@@ -358,12 +358,12 @@ export default function RecurringTransactions() {
                     data-testid="checkbox-select-all"
                   />
                 </th>
-                <SortableHeader field="date" className="text-left min-w-[85px] w-[85px]">Date</SortableHeader>
-                <SortableHeader field="description" className="text-left min-w-[300px] w-auto">Description</SortableHeader>
-                <SortableHeader field="type" className="text-left min-w-[70px] w-[70px]">Type</SortableHeader>
-                <SortableHeader field="category" className="text-left min-w-[110px] w-[110px] hidden md:table-cell">Category</SortableHeader>
-                <SortableHeader field="amount" className="text-right min-w-[90px] w-[90px]">Amount</SortableHeader>
-                <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground min-w-[110px] w-[110px]">Rolling Balance</th>
+                <SortableHeader field="date" className="text-left w-1/6">Date</SortableHeader>
+                <SortableHeader field="description" className="text-left w-2/6">Description</SortableHeader>
+                <SortableHeader field="type" className="text-left w-1/6">Type</SortableHeader>
+                <SortableHeader field="category" className="text-left w-1/6 hidden md:table-cell">Category</SortableHeader>
+                <SortableHeader field="amount" className="text-right w-1/6">Amount</SortableHeader>
+                <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground w-1/6">Rolling Balance</th>
               </tr>
             </thead>
             <tbody>
@@ -401,7 +401,12 @@ export default function RecurringTransactions() {
                     </td>
                     <td className="py-3 px-4 text-sm" data-testid={`text-description-${transaction.id}`}>
                       <div className="font-medium flex items-center space-x-2" title={transaction.description}>
-                        <span className="break-words">{transaction.description}</span>
+                        <span className="truncate">
+                          {transaction.description.length > 35 
+                            ? `${transaction.description.substring(0, 35)}...` 
+                            : transaction.description
+                          }
+                        </span>
                         {transaction.recurringTransactionId && (
                           <Badge variant="outline" className="text-xs flex-shrink-0">
                             R
