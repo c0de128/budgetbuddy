@@ -101,24 +101,15 @@ export default function TransactionForm() {
           updatedAt: new Date().toISOString()
         };
         
-        if (previousTransactions) {
+        if (Array.isArray(previousTransactions)) {
           queryClient.setQueryData(["/api/transactions"], [...previousTransactions, optimisticTransaction]);
         }
         
-        if (previousCurrentMonth) {
+        if (Array.isArray(previousCurrentMonth)) {
           queryClient.setQueryData(["/api/current-month-transactions"], [...previousCurrentMonth, optimisticTransaction]);
         }
         
         return { previousTransactions, previousCurrentMonth };
-      }
-    },
-    onError: (err, newTransaction, context) => {
-      // Rollback optimistic update on error
-      if (context?.previousTransactions) {
-        queryClient.setQueryData(["/api/transactions"], context.previousTransactions);
-      }
-      if (context?.previousCurrentMonth) {
-        queryClient.setQueryData(["/api/current-month-transactions"], context.previousCurrentMonth);
       }
     },
     onSuccess: () => {
@@ -144,7 +135,15 @@ export default function TransactionForm() {
         description: `${isRecurring ? "Recurring transaction" : "Transaction"} added successfully`,
       });
     },
-    onError: () => {
+    onError: (err, newTransaction, context) => {
+      // Rollback optimistic update on error
+      if (context?.previousTransactions) {
+        queryClient.setQueryData(["/api/transactions"], context.previousTransactions);
+      }
+      if (context?.previousCurrentMonth) {
+        queryClient.setQueryData(["/api/current-month-transactions"], context.previousCurrentMonth);
+      }
+      
       toast({
         title: "Error",
         description: `Failed to add ${isRecurring ? "recurring transaction" : "transaction"}`,
