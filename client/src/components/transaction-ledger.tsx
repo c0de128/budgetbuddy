@@ -40,7 +40,10 @@ export default function TransactionLedger({
       return apiRequest("DELETE", `/api/transactions/${id}`);
     },
     onSuccess: () => {
+      // Invalidate all transaction-related queries for real-time updates
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projected-transactions"] });
       toast({
         title: "Success",
         description: "Transaction deleted successfully",

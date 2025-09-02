@@ -80,10 +80,54 @@ export default function TransactionForm() {
         return apiRequest("POST", "/api/transactions", data);
       }
     },
+    onMutate: async (newTransaction) => {
+      // Optimistic update: add transaction immediately for non-recurring transactions
+      if (!isRecurring) {
+        // Cancel outgoing refetches
+        await queryClient.cancelQueries({ queryKey: ["/api/transactions"] });
+        await queryClient.cancelQueries({ queryKey: ["/api/current-month-transactions"] });
+        
+        // Snapshot previous values
+        const previousTransactions = queryClient.getQueryData(["/api/transactions"]);
+        const previousCurrentMonth = queryClient.getQueryData(["/api/current-month-transactions"]);
+        
+        // Optimistically update transaction lists
+        const optimisticTransaction = {
+          id: `temp-${Date.now()}`, // Temporary ID
+          ...newTransaction,
+          amount: newTransaction.amount.toString(),
+          date: newTransaction.date,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString()
+        };
+        
+        if (previousTransactions) {
+          queryClient.setQueryData(["/api/transactions"], [...previousTransactions, optimisticTransaction]);
+        }
+        
+        if (previousCurrentMonth) {
+          queryClient.setQueryData(["/api/current-month-transactions"], [...previousCurrentMonth, optimisticTransaction]);
+        }
+        
+        return { previousTransactions, previousCurrentMonth };
+      }
+    },
+    onError: (err, newTransaction, context) => {
+      // Rollback optimistic update on error
+      if (context?.previousTransactions) {
+        queryClient.setQueryData(["/api/transactions"], context.previousTransactions);
+      }
+      if (context?.previousCurrentMonth) {
+        queryClient.setQueryData(["/api/current-month-transactions"], context.previousCurrentMonth);
+      }
+    },
     onSuccess: () => {
+      // Invalidate all transaction-related queries for comprehensive real-time updates
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/projected-transactions"] });
+      
       form.reset({
         type: transactionType,
         date: new Date().toISOString().split('T')[0],

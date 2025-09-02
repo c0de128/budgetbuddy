@@ -1,0 +1,82 @@
+Here's a revised addition to your AI prompt addressing the real-time update issue:
+
+Revised AI Prompt - Implement Real-Time Dynamic Updates:
+
+"CRITICAL UX FIX: Enable Seamless Real-Time Updates
+
+Current Problem:
+
+    When transactions are entered, the main portion of the application does not update automatically
+    Users must refresh the browser to see new transactions and updated totals
+    Application lacks dynamic, seamless user experience
+
+Required Implementation - HIGH PRIORITY:
+
+1. Instant UI Updates - No Refresh Required:
+
+    Transaction List: Must update immediately when new transactions are added
+    Monthly Summary Cards: Must recalculate and display updated totals instantly
+    Running Balances: Must recalculate for all transactions immediately
+    Remaining Balance: Must update in real-time after any transaction change
+
+2. State Management Requirements:
+
+    Implement proper React state management (useState/useReducer/Context API)
+    Ensure all components share and update the same data state
+    No component isolation that prevents data synchronization
+    Global state updates trigger re-renders across all affected components
+
+3. Frontend Data Flow:
+
+    When transaction form is submitted successfully:
+        Add new transaction to frontend state immediately
+        Update monthly totals calculation instantly
+        Recalculate running balances for all transactions
+        Refresh transaction table display automatically
+        Clear form and show success message
+
+4. Optimistic UI Updates:
+
+    Update UI immediately when user submits transaction (before backend confirmation)
+    If backend request fails, rollback the optimistic update and show error
+    Provide loading states during backend operations
+    Ensure seamless user experience with instant feedback
+
+5. Component Re-rendering:
+
+    Ensure all components subscribe to shared state changes
+    Transaction table component must re-render when data changes
+    Summary cards must re-render when totals change
+    No manual refresh or page reload should ever be necessary
+
+6. Backend Integration:
+
+    After successful database save, ensure frontend state stays synchronized
+    Handle API response data to confirm transaction was saved correctly
+    Error handling with state rollback if save fails
+    Proper async/await or Promise handling for seamless updates
+
+7. Real-Time Features Required:
+
+    Add Transaction: Instant appearance in transaction list and updated totals
+    Edit Transaction: Immediate updates to modified transaction and recalculated balances
+    Delete Transaction: Instant removal and balance recalculation
+    Recurring Transaction Generation: Dynamic updates when recurring rules are processed
+
+8. Technical Implementation:
+
+    Use React hooks (useState, useEffect) for state management
+    Implement proper component props passing or Context API
+    Ensure parent components pass updated data to child components
+    Add key props for proper React list rendering and updates
+
+User Experience Goals:
+
+    Application should feel like a modern, responsive web app
+    Changes should appear instantly without any delay or refresh needed
+    Users should see immediate feedback for all actions
+    No loading screens or delays for basic CRUD operations
+
+NO USER SHOULD EVER NEED TO REFRESH THE BROWSER TO SEE THEIR CHANGES.
+
+Please implement comprehensive real-time state management to create a seamless, dynamic user experience where all changes are reflected instantly across the entire application.
