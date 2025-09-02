@@ -53,7 +53,7 @@ export default function EditTransactionModal({ transaction, onClose }: EditTrans
       date: new Date().toISOString().split('T')[0],
       description: "",
       category: "",
-      amount: 0,
+      amount: undefined,
     },
   });
 

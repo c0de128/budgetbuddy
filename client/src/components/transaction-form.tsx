@@ -48,7 +48,7 @@ export default function TransactionForm() {
       date: new Date().toISOString().split('T')[0],
       description: "",
       category: "",
-      amount: 0,
+      amount: undefined,
     },
   });
 
@@ -63,7 +63,7 @@ export default function TransactionForm() {
         date: new Date().toISOString().split('T')[0],
         description: "",
         category: "",
-        amount: 0,
+        amount: undefined,
       });
       toast({
         title: "Success",
