@@ -1,0 +1,44 @@
+Here's a revised version of your requirements with clearer specification:
+
+Revised AI Prompt - Default Display and Integration:
+
+"Default View and Data Integration:
+
+Current Month Focus:
+
+    By default, the application should display the current month's view
+    The "Recurring Transactions" section should automatically show ALL transactions for the current month, including:
+        All recurring transactions that are scheduled for the current month
+        All one-time transactions entered for the current month
+        Properly generated recurring transactions based on their frequency rules
+
+Monthly Summary Integration:
+
+    The "Monthly Summary" section at the top of the screen should dynamically calculate and display:
+        Total monthly income (including recurring income for current month)
+        Total monthly expenses (including recurring expenses for current month)
+        Net balance for the current month
+        Remaining balance after all current month transactions
+
+Data Flow Requirements:
+
+    Automatic Calculation:
+        System should automatically generate recurring transactions for the current month based on recurring rules
+        Real-time updates when users add, edit, or delete transactions
+        Monthly totals should instantly reflect any changes
+    Current Month Logic:
+        Calculate which recurring transactions should appear in the current month
+        Handle bi-monthly transactions correctly (show only if due in current month)
+        Include prorated amounts if recurring transactions start mid-month
+    Display Priority:
+        Current month view as the landing page/default view
+        Easy navigation to view other months if needed
+        Clear indication of which month is currently being viewed
+
+UI Integration:
+
+    Monthly summary cards/widgets at the top showing current month totals
+    Transaction table below showing all current month transactions (recurring + one-time)
+    Visual distinction between automatically generated recurring transactions and manually entered ones
+
+Please ensure the monthly summary automatically updates whenever the recurring transactions change, and that the current month view is the primary interface users see when opening the application."

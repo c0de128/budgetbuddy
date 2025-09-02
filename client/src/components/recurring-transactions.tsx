@@ -8,10 +8,10 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import type { RecurringTransaction } from "@shared/schema";
+import type { RecurringTransaction, Transaction } from "@shared/schema";
 import { Play, Pause, Trash2, Plus, Calendar, Download, ChevronUp, ChevronDown, Edit2, TrendingUp, TrendingDown } from "lucide-react";
 
-type SortField = 'description' | 'type' | 'amount' | 'frequency' | 'startDate' | 'category';
+type SortField = 'description' | 'type' | 'amount' | 'category' | 'date';
 type SortOrder = 'asc' | 'desc';
 
 export default function RecurringTransactions() {
@@ -21,11 +21,17 @@ export default function RecurringTransactions() {
   // State for table functionality
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(20);
-  const [sortField, setSortField] = useState<SortField>('startDate');
+  const [sortField, setSortField] = useState<SortField>('date');
   const [sortOrder, setSortOrder] = useState<SortOrder>('desc');
   const [selectedTransactions, setSelectedTransactions] = useState<string[]>([]);
 
-  const { data: recurringTransactions = [], isLoading } = useQuery<RecurringTransaction[]>({
+  // Get current month transactions (both one-time and recurring)
+  const { data: currentMonthTransactions = [], isLoading } = useQuery<Transaction[]>({
+    queryKey: ["/api/current-month-transactions"],
+  });
+
+  // Get recurring transaction rules for management actions
+  const { data: recurringTransactions = [] } = useQuery<RecurringTransaction[]>({
     queryKey: ["/api/recurring-transactions"],
   });
 
@@ -162,8 +168,8 @@ export default function RecurringTransactions() {
     setCurrentPage(1);
   };
 
-  // Sort recurring transactions
-  const sortedTransactions = [...recurringTransactions].sort((a, b) => {
+  // Sort current month transactions
+  const sortedTransactions = [...currentMonthTransactions].sort((a, b) => {
     let aValue: any;
     let bValue: any;
     
@@ -180,13 +186,9 @@ export default function RecurringTransactions() {
         aValue = parseFloat(a.amount);
         bValue = parseFloat(b.amount);
         break;
-      case 'frequency':
-        aValue = a.frequency;
-        bValue = b.frequency;
-        break;
-      case 'startDate':
-        aValue = new Date(a.startDate).getTime();
-        bValue = new Date(b.startDate).getTime();
+      case 'date':
+        aValue = new Date(a.date).getTime();
+        bValue = new Date(b.date).getTime();
         break;
       case 'category':
         aValue = a.category.toLowerCase();
@@ -228,17 +230,14 @@ export default function RecurringTransactions() {
   // Export functionality
   const handleExport = () => {
     const csvContent = [
-      ['Description', 'Type', 'Amount', 'Frequency', 'Category', 'Start Date', 'End Date', 'Max Occurrences', 'Status'].join(','),
+      ['Date', 'Description', 'Type', 'Amount', 'Category', 'Source'].join(','),
       ...sortedTransactions.map(t => [
+        formatDate(t.date),
         `"${t.description}"`,
         t.type,
         parseFloat(t.amount),
-        t.frequency,
         getCategoryLabel(t.category),
-        formatDate(t.startDate),
-        t.endDate ? formatDate(t.endDate) : '',
-        t.maxOccurrences || '',
-        t.isActive ? 'Active' : 'Paused'
+        t.recurringTransactionId ? 'Recurring' : 'One-time'
       ].join(','))
     ].join('\n');
 
@@ -246,7 +245,9 @@ export default function RecurringTransactions() {
     const url = window.URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `recurring-transactions-${new Date().toISOString().split('T')[0]}.csv`;
+    const now = new Date();
+    const monthName = now.toLocaleString('default', { month: 'long' });
+    a.download = `current-month-transactions-${monthName}-${now.getFullYear()}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -254,7 +255,7 @@ export default function RecurringTransactions() {
     
     toast({
       title: "Export Complete",
-      description: "Recurring transactions exported successfully",
+      description: "Current month transactions exported successfully",
     });
   };
 
@@ -328,11 +329,11 @@ export default function RecurringTransactions() {
       <CardHeader>
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h2 className="text-xl font-semibold text-primary" data-testid="text-recurring-title">
-              Recurring Transactions
+            <h2 className="text-xl font-semibold text-primary" data-testid="text-current-month-title">
+              Current Month Transactions
             </h2>
             <p className="text-sm text-muted-foreground mt-1">
-              {sortedTransactions.length} recurring rules
+              {sortedTransactions.length} transactions for {new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}
             </p>
           </div>
           <div className="flex items-center space-x-2">
@@ -366,13 +367,15 @@ export default function RecurringTransactions() {
               Export CSV
             </Button>
             <Button
-              onClick={() => generateAllDueMutation.mutate()}
-              disabled={generateAllDueMutation.isPending}
+              onClick={() => {
+                // Refresh the current month data to ensure we have all generated transactions
+                queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
+              }}
               size="sm"
-              data-testid="button-generate-all-due"
+              data-testid="button-refresh"
             >
               <Calendar className="w-4 h-4 mr-2" />
-              {generateAllDueMutation.isPending ? "Generating..." : "Generate Due"}
+              Refresh
             </Button>
           </div>
         </div>
@@ -390,121 +393,96 @@ export default function RecurringTransactions() {
                     data-testid="checkbox-select-all"
                   />
                 </th>
+                <SortableHeader field="date" className="text-left min-w-[100px]">Date</SortableHeader>
                 <SortableHeader field="description" className="text-left min-w-[150px]">Description</SortableHeader>
                 <SortableHeader field="type" className="text-left min-w-[80px]">Type</SortableHeader>
                 <SortableHeader field="category" className="text-left min-w-[120px] hidden md:table-cell">Category</SortableHeader>
                 <SortableHeader field="amount" className="text-right min-w-[100px]">Amount</SortableHeader>
-                <SortableHeader field="frequency" className="text-left min-w-[100px] hidden lg:table-cell">Frequency</SortableHeader>
-                <SortableHeader field="startDate" className="text-left min-w-[100px] hidden xl:table-cell">Start Date</SortableHeader>
-                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground min-w-[80px]">Status</th>
+                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground min-w-[100px] hidden lg:table-cell">Source</th>
                 <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground min-w-[150px]">Actions</th>
               </tr>
             </thead>
             <tbody>
               {paginatedTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="py-12 px-4 text-center text-muted-foreground" data-testid="text-no-recurring">
+                  <td colSpan={8} className="py-12 px-4 text-center text-muted-foreground" data-testid="text-no-transactions">
                     <div className="flex flex-col items-center space-y-2">
                       <Plus className="w-12 h-12 opacity-20" />
-                      <p className="text-lg font-medium">No recurring transactions</p>
-                      <p className="text-sm">Use the form above to create your first recurring transaction</p>
+                      <p className="text-lg font-medium">No transactions this month</p>
+                      <p className="text-sm">Add transactions or enable recurring transactions to see them here</p>
                     </div>
                   </td>
                 </tr>
               ) : (
-                paginatedTransactions.map((recurring, index) => (
+                paginatedTransactions.map((transaction, index) => (
                   <tr 
-                    key={recurring.id} 
+                    key={transaction.id} 
                     className={`
                       ${index % 2 === 0 ? "bg-background" : "bg-muted/20"} 
                       hover:bg-muted/40 transition-colors border-b border-border/50
                     `}
-                    data-testid={`row-recurring-${recurring.id}`}
+                    data-testid={`row-transaction-${transaction.id}`}
                   >
                     <td className="py-3 px-4">
                       <Checkbox
-                        checked={selectedTransactions.includes(recurring.id)}
+                        checked={selectedTransactions.includes(transaction.id)}
                         onCheckedChange={(checked) => 
-                          handleSelectTransaction(recurring.id, checked as boolean)
+                          handleSelectTransaction(transaction.id, checked as boolean)
                         }
-                        data-testid={`checkbox-${recurring.id}`}
+                        data-testid={`checkbox-${transaction.id}`}
                       />
                     </td>
-                    <td className="py-3 px-4 text-sm" data-testid={`text-description-${recurring.id}`}>
-                      <div className="max-w-[200px] truncate font-medium" title={recurring.description}>
-                        {recurring.description}
+                    <td className="py-3 px-4 text-sm text-muted-foreground" data-testid={`text-date-${transaction.id}`}>
+                      {formatDate(transaction.date)}
+                    </td>
+                    <td className="py-3 px-4 text-sm" data-testid={`text-description-${transaction.id}`}>
+                      <div className="max-w-[200px] truncate font-medium" title={transaction.description}>
+                        {transaction.description}
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-sm" data-testid={`text-type-${recurring.id}`}>
+                    <td className="py-3 px-4 text-sm" data-testid={`text-type-${transaction.id}`}>
                       <div className="flex items-center space-x-1">
-                        {recurring.type === "income" ? (
+                        {transaction.type === "income" ? (
                           <TrendingUp className="w-4 h-4 text-green-600" />
                         ) : (
                           <TrendingDown className="w-4 h-4 text-red-600" />
                         )}
-                        <span className={recurring.type === "income" ? "text-green-700" : "text-red-700"}>
-                          {recurring.type === "income" ? "Income" : "Expense"}
+                        <span className={transaction.type === "income" ? "text-green-700" : "text-red-700"}>
+                          {transaction.type === "income" ? "Income" : "Expense"}
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-sm text-muted-foreground hidden md:table-cell" data-testid={`text-category-${recurring.id}`}>
-                      {getCategoryLabel(recurring.category)}
+                    <td className="py-3 px-4 text-sm text-muted-foreground hidden md:table-cell" data-testid={`text-category-${transaction.id}`}>
+                      {getCategoryLabel(transaction.category)}
                     </td>
-                    <td className={`py-3 px-4 text-sm text-right font-semibold ${recurring.type === "income" ? "income" : "expense"}`} data-testid={`text-amount-${recurring.id}`}>
-                      {recurring.type === "income" ? "+" : "-"}{formatCurrency(recurring.amount)}
+                    <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.type === "income" ? "income" : "expense"}`} data-testid={`text-amount-${transaction.id}`}>
+                      {transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount)}
                     </td>
-                    <td className="py-3 px-4 text-sm hidden lg:table-cell" data-testid={`text-frequency-${recurring.id}`}>
+                    <td className="py-3 px-4 text-sm text-muted-foreground hidden lg:table-cell" data-testid={`text-source-${transaction.id}`}>
                       <Badge variant="outline" className="text-xs">
-                        {getFrequencyLabel(recurring.frequency)}
+                        {transaction.recurringTransactionId ? "Recurring" : "One-time"}
                       </Badge>
-                    </td>
-                    <td className="py-3 px-4 text-sm text-muted-foreground hidden xl:table-cell" data-testid={`text-start-date-${recurring.id}`}>
-                      {formatDate(recurring.startDate)}
-                    </td>
-                    <td className="py-3 px-4 text-center" data-testid={`text-status-${recurring.id}`}>
-                      <div className="flex items-center justify-center space-x-2">
-                        <Switch
-                          checked={recurring.isActive}
-                          onCheckedChange={(checked) =>
-                            toggleMutation.mutate({ id: recurring.id, isActive: checked })
-                          }
-                          disabled={toggleMutation.isPending}
-                          data-testid={`switch-active-${recurring.id}`}
-                        />
-                        <span className={`text-xs ${recurring.isActive ? "text-green-600" : "text-red-600"}`}>
-                          {recurring.isActive ? "Active" : "Paused"}
-                        </span>
-                      </div>
                     </td>
                     <td className="py-3 px-4">
                       <div className="flex justify-center space-x-1">
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => generateMutation.mutate(recurring.id)}
-                          disabled={generateMutation.isPending || !recurring.isActive}
-                          className="text-primary hover:text-primary/80 p-1 h-8 w-8"
-                          data-testid={`button-generate-${recurring.id}`}
-                          title="Generate transactions"
-                        >
-                          <Calendar className="w-4 h-4" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
                           className="text-muted-foreground hover:text-foreground p-1 h-8 w-8"
-                          title="Edit recurring transaction"
+                          title="Edit transaction"
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>
                         <Button
                           variant="ghost"
                           size="sm"
-                          onClick={() => deleteMutation.mutate(recurring.id)}
-                          disabled={deleteMutation.isPending}
+                          onClick={() => {
+                            apiRequest("DELETE", `/api/transactions/${transaction.id}`);
+                            queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
+                          }}
                           className="text-destructive hover:text-destructive/80 p-1 h-8 w-8"
-                          data-testid={`button-delete-${recurring.id}`}
-                          title="Delete recurring transaction"
+                          data-testid={`button-delete-${transaction.id}`}
+                          title="Delete transaction"
                         >
                           <Trash2 className="w-4 h-4" />
                         </Button>
@@ -521,7 +499,7 @@ export default function RecurringTransactions() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between p-4 border-t border-border">
             <div className="text-sm text-muted-foreground">
-              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedTransactions.length)} of {sortedTransactions.length} recurring transactions
+              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedTransactions.length)} of {sortedTransactions.length} transactions
             </div>
             <div className="flex items-center space-x-2">
               <Button

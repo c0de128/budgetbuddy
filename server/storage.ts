@@ -21,6 +21,7 @@ export interface IStorage {
   // Transaction methods
   getTransactions(): Promise<Transaction[]>;
   getTransaction(id: string): Promise<Transaction | undefined>;
+  getTransactionsByDateRange(startDate: string, endDate: string): Promise<Transaction[]>;
   createTransaction(transaction: InsertTransaction): Promise<Transaction>;
   updateTransaction(id: string, updates: Partial<InsertTransaction>): Promise<Transaction | undefined>;
   deleteTransaction(id: string): Promise<boolean>;
@@ -67,6 +68,19 @@ export class DatabaseStorage implements IStorage {
   async getTransaction(id: string): Promise<Transaction | undefined> {
     const [transaction] = await db.select().from(transactions).where(eq(transactions.id, id));
     return transaction || undefined;
+  }
+
+  async getTransactionsByDateRange(startDate: string, endDate: string): Promise<Transaction[]> {
+    return await db
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          gte(transactions.date, new Date(startDate)),
+          lte(transactions.date, new Date(endDate))
+        )
+      )
+      .orderBy(desc(transactions.date));
   }
 
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {

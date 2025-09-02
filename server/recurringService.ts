@@ -5,6 +5,24 @@ import type { RecurringTransaction } from "@shared/schema";
 
 export class RecurringTransactionService {
   /**
+   * Generate recurring transactions for the current month specifically
+   */
+  async generateCurrentMonthTransactions(): Promise<void> {
+    const now = new Date();
+    const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+    
+    // Get all active recurring transactions
+    const activeRecurring = await db
+      .select()
+      .from(recurringTransactions)
+      .where(eq(recurringTransactions.isActive, true));
+
+    for (const recurring of activeRecurring) {
+      await this.processRecurringTransactionUpToDate(recurring, endOfMonth);
+    }
+  }
+
+  /**
    * Generate actual transactions from due recurring transactions
    */
   async generateDueTransactions(): Promise<void> {
@@ -18,6 +36,41 @@ export class RecurringTransactionService {
 
     for (const recurring of activeRecurring) {
       await this.processRecurringTransaction(recurring, now);
+    }
+  }
+
+  /**
+   * Process a single recurring transaction up to a specific date
+   */
+  private async processRecurringTransactionUpToDate(recurring: RecurringTransaction, upToDate: Date): Promise<void> {
+    // Find the last generated transaction for this recurring rule
+    const lastGenerated = await db
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.recurringTransactionId, recurring.id),
+          eq(transactions.isProjected, false)
+        )
+      )
+      .orderBy(transactions.date)
+      .limit(1);
+
+    // Determine the next due date
+    let nextDueDate: Date;
+    if (lastGenerated.length > 0) {
+      nextDueDate = this.getNextDueDate(new Date(lastGenerated[0].date), recurring.frequency);
+    } else {
+      nextDueDate = new Date(recurring.startDate);
+    }
+
+    // Generate transactions until we reach the target date
+    let occurrenceCount = await this.getOccurrenceCount(recurring.id);
+    
+    while (nextDueDate <= upToDate && this.shouldContinueGenerating(recurring, nextDueDate, occurrenceCount)) {
+      await this.createActualTransaction(recurring, nextDueDate);
+      nextDueDate = this.getNextDueDate(nextDueDate, recurring.frequency);
+      occurrenceCount++;
     }
   }
 

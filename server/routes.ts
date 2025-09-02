@@ -16,6 +16,30 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
+  // Get current month transactions (recurring + one-time)
+  app.get("/api/current-month-transactions", async (req, res) => {
+    try {
+      // Ensure current month recurring transactions are generated
+      await recurringService.generateCurrentMonthTransactions();
+      
+      // Get the current month date range
+      const now = new Date();
+      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      
+      // Get all transactions for current month (both one-time and generated recurring)
+      const currentMonthTransactions = await storage.getTransactionsByDateRange(
+        startOfMonth.toISOString().split('T')[0], 
+        endOfMonth.toISOString().split('T')[0]
+      );
+      
+      res.json(currentMonthTransactions);
+    } catch (error) {
+      console.error('Error fetching current month transactions:', error);
+      res.status(500).json({ error: "Failed to fetch current month transactions" });
+    }
+  });
+
   // Create new transaction
   app.post("/api/transactions", async (req, res) => {
     try {

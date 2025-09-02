@@ -83,6 +83,7 @@ export default function TransactionForm() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
       form.reset({
         type: transactionType,
         date: new Date().toISOString().split('T')[0],

@@ -14,6 +14,11 @@ export default function ExpensePlanner() {
     queryKey: ["/api/transactions"],
   });
 
+  // Get current month transactions (both one-time and recurring)
+  const { data: allCurrentMonthTransactions = [], isLoading: isCurrentMonthLoading } = useQuery<Transaction[]>({
+    queryKey: ["/api/current-month-transactions"],
+  });
+
   // Fetch projected transactions for the next month
   const nextMonthStart = new Date();
   nextMonthStart.setMonth(nextMonthStart.getMonth() + 1, 1);
@@ -29,21 +34,12 @@ export default function ExpensePlanner() {
     },
   });
 
-  // Calculate financial summaries
-  const currentMonth = new Date().getMonth();
-  const currentYear = new Date().getFullYear();
-  
-  const currentMonthTransactions = transactions.filter(t => {
-    const transactionDate = new Date(t.date);
-    return transactionDate.getMonth() === currentMonth && 
-           transactionDate.getFullYear() === currentYear;
-  });
-
-  const monthlyIncome = currentMonthTransactions
+  // Calculate financial summaries using the comprehensive current month data
+  const monthlyIncome = allCurrentMonthTransactions
     .filter(t => t.type === "income")
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
-  const monthlyExpenses = currentMonthTransactions
+  const monthlyExpenses = allCurrentMonthTransactions
     .filter(t => t.type === "expense")
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
@@ -81,7 +77,7 @@ export default function ExpensePlanner() {
               remainingBalance={remainingBalance}
               projectedIncome={projectedIncome}
               projectedExpenses={projectedExpenses}
-              isLoading={isLoading}
+              isLoading={isCurrentMonthLoading}
             />
             
             <RecurringTransactions />
@@ -91,12 +87,12 @@ export default function ExpensePlanner() {
           <div className="space-y-6">
             <TransactionForm />
             <QuickStats 
-              transactions={currentMonthTransactions}
-              isLoading={isLoading}
+              transactions={allCurrentMonthTransactions}
+              isLoading={isCurrentMonthLoading}
             />
             <CategoryBreakdown 
-              transactions={currentMonthTransactions}
-              isLoading={isLoading}
+              transactions={allCurrentMonthTransactions}
+              isLoading={isCurrentMonthLoading}
             />
             <ProjectedTransactions monthsAhead={2} />
           </div>
