@@ -1,11 +1,41 @@
 import { db } from "./db";
-import { transactions, recurringTransactions } from "@shared/schema";
+import { transactions, recurringTransactions, deletedRecurringTransactions } from "@shared/schema";
 import { eq, and, lte, isNull, or, desc, sql, count, isNotNull } from "drizzle-orm";
 import type { RecurringTransaction } from "@shared/schema";
 
 export class RecurringTransactionService {
   private lastGenerationTime: Map<string, number> = new Map();
   private readonly GENERATION_COOLDOWN = 5 * 60 * 1000; // 5 minutes
+  
+  /**
+   * Add a deletion record to prevent regeneration of this specific recurring transaction instance
+   */
+  async addDeletionRecord(recurringTransactionId: string, deletedDate: Date): Promise<void> {
+    console.log(`[RecurringService] Adding deletion record for recurring ${recurringTransactionId} on ${deletedDate.toISOString().split('T')[0]}`);
+    
+    await db.insert(deletedRecurringTransactions).values({
+      recurringTransactionId,
+      deletedDate,
+    });
+  }
+  
+  /**
+   * Check if a specific recurring transaction instance was intentionally deleted
+   */
+  private async wasDeleted(recurringTransactionId: string, date: Date): Promise<boolean> {
+    const deletionRecord = await db
+      .select()
+      .from(deletedRecurringTransactions)
+      .where(
+        and(
+          eq(deletedRecurringTransactions.recurringTransactionId, recurringTransactionId),
+          eq(deletedRecurringTransactions.deletedDate, date)
+        )
+      )
+      .limit(1);
+    
+    return deletionRecord.length > 0;
+  }
   /**
    * Generate recurring transactions for the current month specifically with cooldown protection
    */
@@ -127,7 +157,7 @@ export class RecurringTransactionService {
   }
 
   /**
-   * Create an actual transaction from a recurring rule with duplicate prevention
+   * Create an actual transaction from a recurring rule with duplicate and deletion prevention
    */
   private async createActualTransaction(recurring: RecurringTransaction, dueDate: Date): Promise<void> {
     // Check if transaction already exists for this date and recurring rule
@@ -145,6 +175,13 @@ export class RecurringTransactionService {
 
     if (existingTransaction.length > 0) {
       console.log(`[RecurringService] Transaction already exists for ${recurring.description} on ${dueDate.toISOString().split('T')[0]} - skipping duplicate creation`);
+      return;
+    }
+    
+    // CRITICAL: Check if this transaction was intentionally deleted
+    const wasDeleted = await this.wasDeleted(recurring.id, dueDate);
+    if (wasDeleted) {
+      console.log(`[RecurringService] Transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]} was intentionally deleted - skipping regeneration`);
       return;
     }
 

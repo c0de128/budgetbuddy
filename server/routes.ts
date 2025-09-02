@@ -116,14 +116,31 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.delete("/api/transactions/:id", async (req, res) => {
     try {
       const { id } = req.params;
+      
+      // Get transaction details before deletion to check if it's from recurring rule
+      const transaction = await storage.getTransaction(id);
+      if (!transaction) {
+        return res.status(404).json({ error: "Transaction not found" });
+      }
+      
+      console.log(`[API] Deleting transaction ${id}: ${transaction.description} (recurring: ${transaction.recurringTransactionId ? 'YES' : 'NO'})`);
+      
+      // If this transaction came from a recurring rule, add it to deletion tracking
+      if (transaction.recurringTransactionId) {
+        console.log(`[API] Adding recurring transaction deletion tracking for rule ${transaction.recurringTransactionId} on date ${transaction.date}`);
+        await recurringService.addDeletionRecord(transaction.recurringTransactionId, new Date(transaction.date));
+      }
+      
       const deleted = await storage.deleteTransaction(id);
       
       if (!deleted) {
         return res.status(404).json({ error: "Transaction not found" });
       }
       
+      console.log(`[API] Successfully deleted transaction ${id}`);
       res.status(204).send();
     } catch (error) {
+      console.error(`[API] Error deleting transaction:`, error);
       res.status(500).json({ error: "Failed to delete transaction" });
     }
   });

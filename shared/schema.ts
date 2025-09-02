@@ -34,6 +34,13 @@ export const transactions = pgTable("transactions", {
   isProjected: boolean("is_projected").notNull().default(false),
 });
 
+export const deletedRecurringTransactions = pgTable("deleted_recurring_transactions", {
+  id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
+  recurringTransactionId: varchar("recurring_transaction_id").notNull(),
+  deletedDate: timestamp("deleted_date").notNull(),
+  createdAt: timestamp("created_at").default(sql`now()`).notNull(),
+});
+
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,
   password: true,
@@ -69,3 +76,4 @@ export type Transaction = typeof transactions.$inferSelect;
 export type InsertTransaction = z.infer<typeof insertTransactionSchema>;
 export type RecurringTransaction = typeof recurringTransactions.$inferSelect;
 export type InsertRecurringTransaction = z.infer<typeof insertRecurringTransactionSchema>;
+export type DeletedRecurringTransaction = typeof deletedRecurringTransactions.$inferSelect;

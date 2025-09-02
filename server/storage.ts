@@ -7,7 +7,8 @@ import {
   type InsertRecurringTransaction,
   users,
   transactions,
-  recurringTransactions
+  recurringTransactions,
+  deletedRecurringTransactions
 } from "@shared/schema";
 import { db } from "./db";
 import { eq, desc, asc, and, gte, lte } from "drizzle-orm";
@@ -162,9 +163,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteRecurringTransaction(id: string): Promise<boolean> {
+    console.log(`[Storage] Deleting recurring transaction ${id} and all its deletion records`);
+    
+    // Also clean up deletion records for this recurring transaction
+    await db
+      .delete(deletedRecurringTransactions)
+      .where(eq(deletedRecurringTransactions.recurringTransactionId, id));
+    
     const result = await db
       .delete(recurringTransactions)
       .where(eq(recurringTransactions.id, id));
+    
+    console.log(`[Storage] Recurring transaction deletion result: ${result.rowCount ? 'SUCCESS' : 'NOT FOUND'}`);
     return result.rowCount ? result.rowCount > 0 : false;
   }
 
