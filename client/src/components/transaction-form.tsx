@@ -15,10 +15,16 @@ import { insertTransactionSchema, insertRecurringTransactionSchema } from "@shar
 
 const baseTransactionSchema = insertTransactionSchema.extend({
   date: z.string().min(1, "Date is required"),
+  description: z.string().min(1, "Description cannot be empty"),
+  category: z.string().min(1, "Please select a category"),
+  amount: z.number().positive("Amount is required and must be greater than 0"),
 });
 
 const recurringFormSchema = insertRecurringTransactionSchema.extend({
   startDate: z.string().min(1, "Start date is required"),
+  description: z.string().min(1, "Description cannot be empty"),
+  category: z.string().min(1, "Please select a category"),
+  amount: z.number().positive("Amount is required and must be greater than 0"),
   endDate: z.string().optional(),
 });
 
@@ -60,13 +66,13 @@ export default function TransactionForm() {
     resolver: zodResolver(isRecurring ? recurringFormSchema : baseTransactionSchema),
     defaultValues: {
       type: "expense",
-      date: new Date().toISOString().split('T')[0],
+      date: "",
       description: "",
       category: "",
       amount: undefined,
       // Recurring fields
       frequency: "monthly",
-      startDate: new Date().toISOString().split('T')[0],
+      startDate: "",
       endDate: "",
       maxOccurrences: undefined,
     },
@@ -132,12 +138,12 @@ export default function TransactionForm() {
       
       form.reset({
         type: transactionType,
-        date: new Date().toISOString().split('T')[0],
+        date: "",
         description: "",
         category: "",
         amount: undefined,
         frequency: "monthly",
-        startDate: new Date().toISOString().split('T')[0],
+        startDate: "",
         endDate: "",
         maxOccurrences: undefined,
       });
@@ -236,12 +242,12 @@ export default function TransactionForm() {
                 // Reset form when toggling
                 form.reset({
                   type: transactionType,
-                  date: new Date().toISOString().split('T')[0],
+                  date: "",
                   description: "",
                   category: "",
                   amount: undefined,
                   frequency: "monthly",
-                  startDate: new Date().toISOString().split('T')[0],
+                  startDate: "",
                   endDate: "",
                   maxOccurrences: undefined,
                 });
@@ -256,7 +262,7 @@ export default function TransactionForm() {
           {/* Date or Start Date */}
           <div>
             <Label htmlFor={isRecurring ? "startDate" : "date"} className="block text-sm font-medium text-foreground mb-2">
-              {isRecurring ? "Start Date" : "Date"}
+              {isRecurring ? "Start Date" : "Date"} <span className="text-red-500">*</span>
             </Label>
             <Input
               type="date"
@@ -343,7 +349,7 @@ export default function TransactionForm() {
           {/* Description */}
           <div>
             <Label htmlFor="description" className="block text-sm font-medium text-foreground mb-2">
-              Description
+              Description <span className="text-red-500">*</span>
             </Label>
             <Input
               type="text"
@@ -362,7 +368,7 @@ export default function TransactionForm() {
           {/* Category */}
           <div>
             <Label htmlFor="category" className="block text-sm font-medium text-foreground mb-2">
-              Category
+              Category <span className="text-red-500">*</span>
             </Label>
             <Select 
               value={form.watch("category")} 
@@ -389,7 +395,7 @@ export default function TransactionForm() {
           {/* Amount */}
           <div>
             <Label htmlFor="amount" className="block text-sm font-medium text-foreground mb-2">
-              Amount
+              Amount <span className="text-red-500">*</span>
             </Label>
             <div className="relative">
               <span className="absolute left-3 top-2 text-muted-foreground text-sm">$</span>

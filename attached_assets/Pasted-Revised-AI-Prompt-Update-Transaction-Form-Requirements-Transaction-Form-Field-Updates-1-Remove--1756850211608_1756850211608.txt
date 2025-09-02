@@ -1,0 +1,58 @@
+Revised AI Prompt - Update Transaction Form Requirements:
+Transaction Form Field Updates:
+1. Remove Default Date:
+
+Do NOT pre-populate the date field with any default value
+Date field should be empty/blank when form opens
+User must manually select a date before submitting
+
+2. Calendar Behavior:
+
+When user clicks on the date field, calendar picker should open
+Calendar should default to showing the current month view
+User can navigate to other months if needed
+No date should be pre-selected in the calendar
+
+3. Required Field Validation:
+Make the following fields mandatory with proper validation:
+Required Fields:
+
+Date - User must select a date (no submission without date)
+Description - Must enter transaction description (cannot be empty)
+Category - Must select a category from dropdown
+Amount - Must enter a monetary amount (cannot be $0.00 or empty)
+
+4. Form Validation Implementation:
+
+Show red border or error styling on required fields if empty
+Display clear error messages for missing required fields
+Form submission should be blocked until all required fields are completed
+Show validation errors immediately when user tries to submit incomplete form
+
+5. Error Message Examples:
+"Date is required"
+"Description cannot be empty"
+"Please select a category"
+"Amount is required"
+6. Optional Fields:
+
+Type (Income/Expense) - can have default selection
+Frequency - can default to "One-time"
+Any other fields not listed as required
+
+7. User Experience:
+
+Clear visual indication of which fields are required (red asterisk *)
+Form should not submit with missing required data
+Success message only after all validations pass
+Form should clear completely after successful submission
+
+8. Date Field Specific Requirements:
+
+Empty date input field initially
+Calendar opens to current month when clicked
+User must actively select a date
+No "today" button or auto-selection
+
+Implementation Goal: Force users to consciously select dates and complete all essential transaction information before allowing form submission.
+Please implement these validation requirements and remove any default date population while ensuring the calendar opens to the current month view."
