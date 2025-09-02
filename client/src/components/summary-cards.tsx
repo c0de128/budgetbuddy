@@ -1,13 +1,11 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
-import { TrendingUp, TrendingDown, Calendar } from "lucide-react";
+import { TrendingUp, TrendingDown } from "lucide-react";
 
 interface SummaryCardsProps {
   monthlyIncome: number;
   monthlyExpenses: number;
   remainingBalance: number;
-  projectedIncome?: number;
-  projectedExpenses?: number;
   isLoading: boolean;
 }
 
@@ -15,8 +13,6 @@ export default function SummaryCards({
   monthlyIncome, 
   monthlyExpenses, 
   remainingBalance, 
-  projectedIncome = 0,
-  projectedExpenses = 0,
   isLoading 
 }: SummaryCardsProps) {
   const formatCurrency = (amount: number) => {
@@ -53,12 +49,6 @@ export default function SummaryCards({
           <p className="text-2xl font-bold income" data-testid="text-monthly-income">
             {formatCurrency(monthlyIncome)}
           </p>
-          {projectedIncome > 0 && (
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
-              <Calendar className="w-3 h-3" />
-              <span data-testid="text-projected-income">+{formatCurrency(projectedIncome)} projected</span>
-            </div>
-          )}
         </CardContent>
       </Card>
       
@@ -71,12 +61,6 @@ export default function SummaryCards({
           <p className="text-2xl font-bold expense" data-testid="text-monthly-expenses">
             {formatCurrency(monthlyExpenses)}
           </p>
-          {projectedExpenses > 0 && (
-            <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
-              <Calendar className="w-3 h-3" />
-              <span data-testid="text-projected-expenses">+{formatCurrency(projectedExpenses)} projected</span>
-            </div>
-          )}
         </CardContent>
       </Card>
       

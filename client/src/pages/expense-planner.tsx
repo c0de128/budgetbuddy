@@ -6,7 +6,6 @@ import TransactionForm from "@/components/transaction-form";
 import QuickStats from "@/components/quick-stats";
 import CategoryBreakdown from "@/components/category-breakdown";
 import RecurringTransactions from "@/components/recurring-transactions";
-import ProjectedTransactions from "@/components/projected-transactions";
 
 export default function ExpensePlanner() {
   
@@ -19,20 +18,6 @@ export default function ExpensePlanner() {
     queryKey: ["/api/current-month-transactions"],
   });
 
-  // Fetch projected transactions for the next month
-  const nextMonthStart = new Date();
-  nextMonthStart.setMonth(nextMonthStart.getMonth() + 1, 1);
-  const nextMonthEnd = new Date();
-  nextMonthEnd.setMonth(nextMonthEnd.getMonth() + 2, 0);
-  
-  const { data: nextMonthProjections = [] } = useQuery<Transaction[]>({
-    queryKey: ["/api/projected-transactions", nextMonthStart.toISOString().split('T')[0], nextMonthEnd.toISOString().split('T')[0]],
-    queryFn: async () => {
-      const response = await fetch(`/api/projected-transactions?startDate=${nextMonthStart.toISOString().split('T')[0]}&endDate=${nextMonthEnd.toISOString().split('T')[0]}`);
-      if (!response.ok) throw new Error('Failed to fetch projected transactions');
-      return response.json();
-    },
-  });
 
   // Calculate financial summaries using the comprehensive current month data
   const monthlyIncome = allCurrentMonthTransactions
@@ -45,14 +30,6 @@ export default function ExpensePlanner() {
 
   const remainingBalance = monthlyIncome - monthlyExpenses;
 
-  // Calculate projected income and expenses for next month
-  const projectedIncome = nextMonthProjections
-    .filter(t => t.type === "income")
-    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
-
-  const projectedExpenses = nextMonthProjections
-    .filter(t => t.type === "expense")
-    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
 
 
@@ -76,8 +53,6 @@ export default function ExpensePlanner() {
               monthlyIncome={monthlyIncome}
               monthlyExpenses={monthlyExpenses}
               remainingBalance={remainingBalance}
-              projectedIncome={projectedIncome}
-              projectedExpenses={projectedExpenses}
               isLoading={isCurrentMonthLoading}
             />
             
@@ -95,7 +70,6 @@ export default function ExpensePlanner() {
               transactions={allCurrentMonthTransactions}
               isLoading={isCurrentMonthLoading}
             />
-            <ProjectedTransactions monthsAhead={2} />
           </div>
         </div>
 

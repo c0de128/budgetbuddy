@@ -80,7 +80,6 @@ export default function EditTransactionModal({ transaction, onClose }: EditTrans
       // Invalidate all transaction-related queries for real-time updates
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/projected-transactions"] });
       onClose();
       toast({
         title: "Success",

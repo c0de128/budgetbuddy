@@ -126,7 +126,6 @@ export default function TransactionForm() {
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/projected-transactions"] });
       
       // For recurring transactions, wait a moment for backend generation, then refetch
       if (isRecurring) {
