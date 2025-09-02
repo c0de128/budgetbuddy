@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Checkbox } from "@/components/ui/checkbox";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { RecurringTransaction, Transaction } from "@shared/schema";
@@ -35,81 +36,23 @@ export default function RecurringTransactions() {
     queryKey: ["/api/recurring-transactions"],
   });
 
-  const toggleMutation = useMutation({
-    mutationFn: async ({ id, isActive }: { id: string; isActive: boolean }) => {
-      return apiRequest("PATCH", `/api/recurring-transactions/${id}/toggle`, { isActive });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
-      toast({
-        title: "Success",
-        description: "Recurring transaction status updated",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to update recurring transaction status",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const deleteMutation = useMutation({
+  // Delete transaction mutation
+  const deleteTransactionMutation = useMutation({
     mutationFn: async (id: string) => {
-      return apiRequest("DELETE", `/api/recurring-transactions/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
-      toast({
-        title: "Success",
-        description: "Recurring transaction deleted successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to delete recurring transaction",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const generateMutation = useMutation({
-    mutationFn: async (id: string) => {
-      return apiRequest("POST", `/api/recurring-transactions/${id}/generate`);
+      return apiRequest("DELETE", `/api/transactions/${id}`);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
       toast({
         title: "Success",
-        description: "Transactions generated successfully",
+        description: "Transaction deleted successfully",
       });
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to generate transactions",
-        variant: "destructive",
-      });
-    },
-  });
-
-  const generateAllDueMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest("POST", "/api/recurring-transactions/generate-due");
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
-      toast({
-        title: "Success",
-        description: "All due transactions generated successfully",
-      });
-    },
-    onError: () => {
-      toast({
-        title: "Error",
-        description: "Failed to generate due transactions",
+        description: "Failed to delete transaction",
         variant: "destructive",
       });
     },
@@ -122,82 +65,45 @@ export default function RecurringTransactions() {
     }).format(parseFloat(amount));
   };
 
-  const formatDate = (date: Date | string) => {
-    return new Date(date).toLocaleDateString('en-US', {
-      year: 'numeric',
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString('en-US', {
       month: 'short',
-      day: 'numeric'
+      day: 'numeric',
+      year: 'numeric'
     });
   };
 
-  const getFrequencyLabel = (frequency: string) => {
-    const frequencyMap: Record<string, string> = {
-      weekly: "Weekly",
-      "bi-weekly": "Bi-weekly",
-      monthly: "Monthly",
-      "bi-monthly": "Bi-monthly",
-    };
-    return frequencyMap[frequency] || frequency;
-  };
-
-  const getCategoryLabel = (category: string) => {
+  const getCategoryLabel = (category: string): string => {
     const categoryMap: Record<string, string> = {
+      food: "Food & Dining",
+      transportation: "Transportation",
+      shopping: "Shopping",
+      entertainment: "Entertainment",
+      bills: "Bills & Utilities",
+      healthcare: "Healthcare",
+      education: "Education",
+      travel: "Travel",
       salary: "Salary",
       freelance: "Freelance",
-      investments: "Investments",
-      "other-income": "Other Income",
-      housing: "Housing",
-      food: "Food",
-      transportation: "Transportation",
-      utilities: "Utilities",
-      entertainment: "Entertainment",
-      healthcare: "Healthcare",
-      "other-expense": "Other Expense",
+      investment: "Investment",
+      other: "Other"
     };
     return categoryMap[category] || category;
   };
 
-  // Sorting function
-  const handleSort = (field: SortField) => {
-    if (sortField === field) {
-      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
-    } else {
-      setSortField(field);
-      setSortOrder('desc');
-    }
-    setCurrentPage(1);
-  };
-
-  // Sort current month transactions
+  // Sorting logic
   const sortedTransactions = [...currentMonthTransactions].sort((a, b) => {
-    let aValue: any;
-    let bValue: any;
-    
-    switch (sortField) {
-      case 'description':
-        aValue = a.description.toLowerCase();
-        bValue = b.description.toLowerCase();
-        break;
-      case 'type':
-        aValue = a.type;
-        bValue = b.type;
-        break;
-      case 'amount':
-        aValue = parseFloat(a.amount);
-        bValue = parseFloat(b.amount);
-        break;
-      case 'date':
-        aValue = new Date(a.date).getTime();
-        bValue = new Date(b.date).getTime();
-        break;
-      case 'category':
-        aValue = a.category.toLowerCase();
-        bValue = b.category.toLowerCase();
-        break;
-      default:
-        return 0;
+    let aValue: any = a[sortField];
+    let bValue: any = b[sortField];
+
+    if (sortField === 'amount') {
+      aValue = parseFloat(a.amount);
+      bValue = parseFloat(b.amount);
+    } else if (sortField === 'date') {
+      aValue = new Date(a.date);
+      bValue = new Date(b.date);
     }
-    
+
     if (aValue < bValue) return sortOrder === 'asc' ? -1 : 1;
     if (aValue > bValue) return sortOrder === 'asc' ? 1 : -1;
     return 0;
@@ -210,7 +116,23 @@ export default function RecurringTransactions() {
     currentPage * itemsPerPage
   );
 
-  // Bulk actions
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      setSortOrder(sortOrder === 'asc' ? 'desc' : 'asc');
+    } else {
+      setSortField(field);
+      setSortOrder('asc');
+    }
+  };
+
+  const handleSelectTransaction = (id: string, checked: boolean) => {
+    if (checked) {
+      setSelectedTransactions([...selectedTransactions, id]);
+    } else {
+      setSelectedTransactions(selectedTransactions.filter(tid => tid !== id));
+    }
+  };
+
   const handleSelectAll = (checked: boolean) => {
     if (checked) {
       setSelectedTransactions(paginatedTransactions.map(t => t.id));
@@ -219,62 +141,22 @@ export default function RecurringTransactions() {
     }
   };
 
-  const handleSelectTransaction = (id: string, checked: boolean) => {
-    if (checked) {
-      setSelectedTransactions([...selectedTransactions, id]);
-    } else {
-      setSelectedTransactions(selectedTransactions.filter(tId => tId !== id));
-    }
-  };
-
-  // Export functionality
-  const handleExport = () => {
-    const csvContent = [
-      ['Date', 'Description', 'Type', 'Amount', 'Category', 'Source'].join(','),
-      ...sortedTransactions.map(t => [
-        formatDate(t.date),
-        `"${t.description}"`,
-        t.type,
-        parseFloat(t.amount),
-        getCategoryLabel(t.category),
-        t.recurringTransactionId ? 'Recurring' : 'One-time'
-      ].join(','))
-    ].join('\n');
-
-    const blob = new Blob([csvContent], { type: 'text/csv' });
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    const now = new Date();
-    const monthName = now.toLocaleString('default', { month: 'long' });
-    a.download = `current-month-transactions-${monthName}-${now.getFullYear()}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    window.URL.revokeObjectURL(url);
-    
-    toast({
-      title: "Export Complete",
-      description: "Current month transactions exported successfully",
-    });
-  };
-
-  // Sortable column header component
+  // Sortable header component
   const SortableHeader = ({ field, children, className = "" }: { 
     field: SortField; 
     children: React.ReactNode; 
     className?: string;
   }) => (
     <th 
-      className={`cursor-pointer hover:bg-muted/50 transition-colors ${className}`}
+      className={`text-left py-3 px-4 text-sm font-medium text-muted-foreground cursor-pointer hover:text-foreground ${className}`}
       onClick={() => handleSort(field)}
     >
-      <div className="flex items-center space-x-1 py-3 px-4 text-sm font-medium text-muted-foreground">
+      <div className="flex items-center space-x-1">
         <span>{children}</span>
         {sortField === field && (
           sortOrder === 'asc' ? 
-            <ChevronUp className="w-4 h-4" /> : 
-            <ChevronDown className="w-4 h-4" />
+          <ChevronUp className="w-4 h-4" /> : 
+          <ChevronDown className="w-4 h-4" />
         )}
       </div>
     </th>
@@ -284,40 +166,13 @@ export default function RecurringTransactions() {
     return (
       <Card>
         <CardHeader>
-          <Skeleton className="h-6 w-48" />
+          <CardTitle className="text-primary">Current Month Transactions</CardTitle>
         </CardHeader>
-        <CardContent className="p-0">
-          <div className="overflow-x-auto">
-            <table className="w-full">
-              <thead className="bg-muted/50">
-                <tr>
-                  <th className="text-left py-3 px-4 w-12"><Skeleton className="h-4 w-4" /></th>
-                  <th className="text-left py-3 px-4"><Skeleton className="h-4 w-20" /></th>
-                  <th className="text-left py-3 px-4"><Skeleton className="h-4 w-24" /></th>
-                  <th className="text-left py-3 px-4"><Skeleton className="h-4 w-20" /></th>
-                  <th className="text-left py-3 px-4"><Skeleton className="h-4 w-16" /></th>
-                  <th className="text-right py-3 px-4"><Skeleton className="h-4 w-20" /></th>
-                  <th className="text-left py-3 px-4"><Skeleton className="h-4 w-20" /></th>
-                  <th className="text-left py-3 px-4"><Skeleton className="h-4 w-16" /></th>
-                  <th className="text-center py-3 px-4"><Skeleton className="h-4 w-20" /></th>
-                </tr>
-              </thead>
-              <tbody>
-                {[...Array(3)].map((_, i) => (
-                  <tr key={i} className={i % 2 === 0 ? "bg-background" : "bg-muted/20"}>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-4" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-32" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-20" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-20 ml-auto" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-20" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-16" /></td>
-                    <td className="py-3 px-4"><Skeleton className="h-4 w-16 mx-auto" /></td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <CardContent>
+          <div className="space-y-4">
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-12 w-full" />
+            ))}
           </div>
         </CardContent>
       </Card>
@@ -326,61 +181,19 @@ export default function RecurringTransactions() {
 
   return (
     <Card>
-      <CardHeader>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-          <div>
-            <h2 className="text-xl font-semibold text-primary" data-testid="text-current-month-title">
-              Current Month Transactions
-            </h2>
-            <p className="text-sm text-muted-foreground mt-1">
-              {sortedTransactions.length} transactions for {new Date().toLocaleString('default', { month: 'long', year: 'numeric' })}
-            </p>
-          </div>
+      <CardHeader className="pb-3">
+        <div className="flex justify-between items-center">
+          <CardTitle className="text-primary">
+            Current Month Transactions ({new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })})
+          </CardTitle>
           <div className="flex items-center space-x-2">
-            {selectedTransactions.length > 0 && (
-              <div className="flex items-center space-x-2">
-                <span className="text-sm text-muted-foreground">
-                  {selectedTransactions.length} selected
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    selectedTransactions.forEach(id => deleteMutation.mutate(id));
-                    setSelectedTransactions([]);
-                  }}
-                  disabled={deleteMutation.isPending}
-                  className="text-destructive hover:text-destructive/80"
-                >
-                  <Trash2 className="w-4 h-4 mr-1" />
-                  Delete Selected
-                </Button>
-              </div>
-            )}
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleExport}
-              disabled={sortedTransactions.length === 0}
-            >
-              <Download className="w-4 h-4 mr-1" />
-              Export CSV
-            </Button>
-            <Button
-              onClick={() => {
-                // Refresh the current month data to ensure we have all generated transactions
-                queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
-              }}
-              size="sm"
-              data-testid="button-refresh"
-            >
-              <Calendar className="w-4 h-4 mr-2" />
-              Refresh
-            </Button>
+            <Badge variant="outline" className="text-xs">
+              {currentMonthTransactions.length} transactions
+            </Badge>
           </div>
         </div>
       </CardHeader>
-      
+
       <CardContent className="p-0">
         <div className="overflow-x-auto">
           <table className="w-full">
@@ -468,24 +281,50 @@ export default function RecurringTransactions() {
                         <Button
                           variant="ghost"
                           size="sm"
+                          onClick={() => {
+                            toast({
+                              title: "Edit functionality coming soon",
+                              description: "Transaction editing will be available in the next update",
+                            });
+                          }}
                           className="text-muted-foreground hover:text-foreground p-1 h-8 w-8"
+                          data-testid={`button-edit-${transaction.id}`}
                           title="Edit transaction"
                         >
                           <Edit2 className="w-4 h-4" />
                         </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => {
-                            apiRequest("DELETE", `/api/transactions/${transaction.id}`);
-                            queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
-                          }}
-                          className="text-destructive hover:text-destructive/80 p-1 h-8 w-8"
-                          data-testid={`button-delete-${transaction.id}`}
-                          title="Delete transaction"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <AlertDialog>
+                          <AlertDialogTrigger asChild>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="text-destructive hover:text-destructive/80 p-1 h-8 w-8"
+                              data-testid={`button-delete-${transaction.id}`}
+                              title="Delete transaction"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </AlertDialogTrigger>
+                          <AlertDialogContent>
+                            <AlertDialogHeader>
+                              <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
+                              <AlertDialogDescription>
+                                Are you sure you want to delete this transaction? This action cannot be undone.
+                                <br /><br />
+                                <strong>{transaction.description}</strong> - {formatCurrency(transaction.amount)}
+                              </AlertDialogDescription>
+                            </AlertDialogHeader>
+                            <AlertDialogFooter>
+                              <AlertDialogCancel>Cancel</AlertDialogCancel>
+                              <AlertDialogAction
+                                onClick={() => deleteTransactionMutation.mutate(transaction.id)}
+                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                              >
+                                Delete
+                              </AlertDialogAction>
+                            </AlertDialogFooter>
+                          </AlertDialogContent>
+                        </AlertDialog>
                       </div>
                     </td>
                   </tr>

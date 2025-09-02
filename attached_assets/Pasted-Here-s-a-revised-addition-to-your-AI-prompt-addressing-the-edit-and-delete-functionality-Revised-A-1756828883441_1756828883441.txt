@@ -1,0 +1,59 @@
+Here's a revised addition to your AI prompt addressing the edit and delete functionality:
+
+Revised AI Prompt - Transaction Management Bug Fix:
+
+"Critical Bug Fix - Edit and Delete Functionality:
+
+Current Issue:
+
+    Transaction editing is not working properly
+    Delete functionality may not be functioning correctly
+
+Required Fixes:
+
+Edit Transaction Feature:
+
+    Inline Editing:
+        Click on any transaction field to enable edit mode
+        Save changes with Enter key or click outside to save
+        Cancel changes with Escape key
+        Visual feedback when in edit mode (highlight row/field)
+    Modal/Form Editing:
+        Edit button/icon in the Actions column
+        Opens edit form pre-populated with current transaction data
+        All fields should be editable: date, description, category, type, amount, frequency
+        Form validation before saving changes
+        Clear success/error messages after edit attempts
+    Data Persistence:
+        Changes must save to both frontend state and backend database
+        Real-time updates to running balance and monthly totals after edits
+        Handle recurring transaction edits (option to edit single instance or all future instances)
+
+Delete Transaction Feature:
+
+    Delete Functionality:
+        Delete button/icon in Actions column for each transaction
+        Confirmation dialog before deletion ("Are you sure you want to delete this transaction?")
+        Immediate removal from UI after confirmation
+        Database deletion on backend
+    Recurring Transaction Deletion:
+        Option to delete single instance or entire recurring series
+        Clear messaging about what will be deleted
+        Proper cleanup of recurring rules if entire series is deleted
+
+Technical Requirements:
+
+    Ensure proper API endpoints for PUT (edit) and DELETE operations
+    Frontend state management updates after successful operations
+    Error handling for failed edit/delete attempts
+    Optimistic UI updates with rollback on failure
+    Proper form validation and data sanitization
+
+Testing Requirements:
+
+    Verify edit functionality works for all transaction fields
+    Confirm delete removes transactions from database and UI
+    Test both one-time and recurring transaction modifications
+    Ensure monthly balances recalculate correctly after changes
+
+Please prioritize fixing these core CRUD operations as they are essential for basic application functionality."
