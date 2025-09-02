@@ -113,11 +113,22 @@ export default function TransactionForm() {
       }
     },
     onSuccess: () => {
-      // Invalidate all transaction-related queries for comprehensive real-time updates
+      // CRITICAL FIX: Aggressive query invalidation for immediate real-time updates
+      console.log(`[TransactionForm] Successfully added ${isRecurring ? "recurring" : "regular"} transaction - invalidating all queries`);
+      
+      // Invalidate ALL transaction-related queries to ensure immediate UI updates
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
       queryClient.invalidateQueries({ queryKey: ["/api/projected-transactions"] });
+      
+      // For recurring transactions, wait a moment for backend generation, then refetch
+      if (isRecurring) {
+        console.log(`[TransactionForm] Forcing immediate refetch for recurring transaction`);
+        setTimeout(() => {
+          queryClient.invalidateQueries({ queryKey: ["/api/current-month-transactions"] });
+        }, 100);
+      }
       
       form.reset({
         type: transactionType,
@@ -132,7 +143,7 @@ export default function TransactionForm() {
       });
       toast({
         title: "Success",
-        description: `${isRecurring ? "Recurring transaction" : "Transaction"} added successfully`,
+        description: `${isRecurring ? "Recurring transaction" : "Transaction"} added successfully - refreshing display`,
       });
     },
     onError: (err, newTransaction, context) => {

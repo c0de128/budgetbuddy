@@ -40,17 +40,32 @@ export class RecurringTransactionService {
    * Generate recurring transactions for the current month specifically with cooldown protection
    */
   async generateCurrentMonthTransactions(): Promise<void> {
+    return this.generateCurrentMonthTransactions_Internal(false);
+  }
+  
+  /**
+   * Force generation of current month transactions bypassing cooldown (for immediate updates)
+   */
+  async forceGenerateCurrentMonthTransactions(): Promise<void> {
+    console.log(`[RecurringService] FORCE generation requested - bypassing cooldown`);
+    return this.generateCurrentMonthTransactions_Internal(true);
+  }
+  
+  /**
+   * Internal method for current month transaction generation
+   */
+  private async generateCurrentMonthTransactions_Internal(force: boolean = false): Promise<void> {
     const now = new Date();
     const monthKey = `${now.getFullYear()}-${now.getMonth()}`;
     const lastGeneration = this.lastGenerationTime.get(monthKey);
     
-    // Check if we've generated recently to prevent excessive calls
-    if (lastGeneration && (Date.now() - lastGeneration) < this.GENERATION_COOLDOWN) {
+    // Check if we've generated recently to prevent excessive calls (unless forced)
+    if (!force && lastGeneration && (Date.now() - lastGeneration) < this.GENERATION_COOLDOWN) {
       console.log(`[RecurringService] Skipping generation - last run ${Math.round((Date.now() - lastGeneration) / 1000)}s ago`);
       return;
     }
 
-    console.log(`[RecurringService] Starting current month transaction generation for ${monthKey}`);
+    console.log(`[RecurringService] Starting current month transaction generation for ${monthKey}${force ? ' (FORCED)' : ''}`);
     
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     
@@ -66,7 +81,7 @@ export class RecurringTransactionService {
     
     // Update last generation time
     this.lastGenerationTime.set(monthKey, Date.now());
-    console.log(`[RecurringService] Completed generation for ${monthKey}`);
+    console.log(`[RecurringService] Completed generation for ${monthKey}${force ? ' (FORCED)' : ''}`);
   }
 
   /**

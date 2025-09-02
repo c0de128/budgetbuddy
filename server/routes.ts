@@ -178,11 +178,20 @@ export async function registerRoutes(app: Express): Promise<Server> {
     try {
       const validatedData = insertRecurringTransactionSchema.parse(req.body);
       const recurringTransaction = await storage.createRecurringTransaction(validatedData);
+      
+      console.log(`[API] Created new recurring transaction: ${recurringTransaction.description} (${recurringTransaction.frequency})`);
+      
+      // CRITICAL FIX: Force immediate generation of current month transactions
+      // This ensures the new recurring transaction appears in "Current Month Transactions" immediately
+      console.log(`[API] Forcing current month transaction generation for immediate UI update`);
+      await recurringService.forceGenerateCurrentMonthTransactions();
+      
       res.status(201).json(recurringTransaction);
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: "Invalid recurring transaction data", details: error.errors });
       } else {
+        console.error(`[API] Error creating recurring transaction:`, error);
         res.status(500).json({ error: "Failed to create recurring transaction" });
       }
     }
@@ -199,11 +208,18 @@ export async function registerRoutes(app: Express): Promise<Server> {
         return res.status(404).json({ error: "Recurring transaction not found" });
       }
       
+      console.log(`[API] Updated recurring transaction: ${recurringTransaction.description}`);
+      
+      // Force generation after update to ensure changes appear immediately
+      console.log(`[API] Forcing current month transaction generation after update`);
+      await recurringService.forceGenerateCurrentMonthTransactions();
+      
       res.json(recurringTransaction);
     } catch (error) {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: "Invalid recurring transaction data", details: error.errors });
       } else {
+        console.error(`[API] Error updating recurring transaction:`, error);
         res.status(500).json({ error: "Failed to update recurring transaction" });
       }
     }
