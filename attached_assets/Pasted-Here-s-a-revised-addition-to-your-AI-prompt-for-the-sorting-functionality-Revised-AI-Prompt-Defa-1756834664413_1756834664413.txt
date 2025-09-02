@@ -1,0 +1,53 @@
+Here's a revised addition to your AI prompt for the sorting functionality:
+
+Revised AI Prompt - Default Transaction Sorting:
+
+"Update Default Transaction Sorting Order:
+
+Current Issue:
+
+    Transaction sorting is not displaying in the desired chronological order
+    Need to change default sort to show earliest transactions first
+
+Required Sorting Implementation:
+
+1. Default Sort Order:
+
+    Primary Sort: Date (ascending) - earliest transactions at the top
+    Secondary Sort: Time created (ascending) - if multiple transactions on same date
+    This should be the default view when users open the application
+
+2. Transaction Display Logic:
+
+    For current month view: Show transactions from 1st of the month to last day of the month
+    Earliest date (e.g., January 1st) appears at the TOP of the list
+    Latest date (e.g., January 31st) appears at the BOTTOM of the list
+    Within the same date, sort by creation time (earliest first)
+
+3. Table Header Functionality:
+
+    Make date column header clickable for manual sorting
+    Default state: Date column shows ascending arrow indicator
+    Allow users to reverse sort (latest first) by clicking date header
+    Maintain user's sort preference during the session
+
+4. Implementation Requirements:
+
+    Update database queries to ORDER BY date ASC by default
+    Frontend table component should reflect this sorting
+    Ensure recurring transactions generated for the month follow same sort order
+    Running balance calculations must work correctly with chronological ordering
+
+5. User Experience:
+
+    Clear visual indicators showing current sort order (arrows in column headers)
+    Smooth sorting transitions when users change sort order
+    Consistent sorting across page refreshes and navigation
+
+Technical Specifications:
+
+    SQL: ORDER BY transaction_date ASC, created_at ASC
+    Frontend: Default table sort state should be date ascending
+    Ensure sort order persists during add/edit/delete operations
+
+Please implement chronological sorting (earliest first) as the default view for all transaction displays."

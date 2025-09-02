@@ -10,7 +10,7 @@ import {
   recurringTransactions
 } from "@shared/schema";
 import { db } from "./db";
-import { eq, desc, and, gte, lte } from "drizzle-orm";
+import { eq, desc, asc, and, gte, lte } from "drizzle-orm";
 
 export interface IStorage {
   // User methods
@@ -67,7 +67,7 @@ export class DatabaseStorage implements IStorage {
     return await db
       .select()
       .from(transactions)
-      .orderBy(desc(transactions.date));
+      .orderBy(asc(transactions.date));
   }
 
   async getTransaction(id: string): Promise<Transaction | undefined> {
@@ -85,7 +85,7 @@ export class DatabaseStorage implements IStorage {
           lte(transactions.date, new Date(endDate))
         )
       )
-      .orderBy(desc(transactions.date));
+      .orderBy(asc(transactions.date));
   }
 
   async createTransaction(insertTransaction: InsertTransaction): Promise<Transaction> {
@@ -184,7 +184,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     return projectedTransactions.sort((a, b) => 
-      new Date(b.date).getTime() - new Date(a.date).getTime()
+      new Date(a.date).getTime() - new Date(b.date).getTime()
     );
   }
 
