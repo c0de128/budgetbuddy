@@ -2,16 +2,13 @@ import { useState, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { Transaction } from "@shared/schema";
 import SummaryCards from "@/components/summary-cards";
-import TransactionLedger from "@/components/transaction-ledger";
 import TransactionForm from "@/components/transaction-form";
 import QuickStats from "@/components/quick-stats";
 import CategoryBreakdown from "@/components/category-breakdown";
-import EditTransactionModal from "@/components/edit-transaction-modal";
 import RecurringTransactions from "@/components/recurring-transactions";
 import ProjectedTransactions from "@/components/projected-transactions";
 
 export default function ExpensePlanner() {
-  const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   
   const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
@@ -61,19 +58,6 @@ export default function ExpensePlanner() {
     .filter(t => t.type === "expense")
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
-  // Calculate running balances for transactions
-  const transactionsWithBalance = currentMonthTransactions
-    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
-    .reduce((acc, transaction, index) => {
-      const amount = parseFloat(transaction.amount);
-      const runningBalance = index === 0 
-        ? (transaction.type === "income" ? amount : -amount)
-        : acc[index - 1].runningBalance + (transaction.type === "income" ? amount : -amount);
-      
-      acc.push({ ...transaction, runningBalance });
-      return acc;
-    }, [] as Array<Transaction & { runningBalance: number }>)
-    .reverse(); // Show newest first
 
   return (
     <div className="min-h-screen bg-background">
@@ -100,12 +84,6 @@ export default function ExpensePlanner() {
               isLoading={isLoading}
             />
             
-            <TransactionLedger 
-              transactions={transactionsWithBalance}
-              isLoading={isLoading}
-              onEditTransaction={setEditingTransaction}
-            />
-            
             <RecurringTransactions />
           </div>
 
@@ -124,11 +102,6 @@ export default function ExpensePlanner() {
           </div>
         </div>
 
-        {/* Edit Transaction Modal */}
-        <EditTransactionModal 
-          transaction={editingTransaction}
-          onClose={() => setEditingTransaction(null)}
-        />
       </div>
     </div>
   );
