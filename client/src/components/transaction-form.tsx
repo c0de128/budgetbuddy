@@ -242,7 +242,7 @@ export default function TransactionForm() {
                 </Select>
                 {form.formState.errors.frequency && (
                   <p className="text-sm text-destructive mt-1" data-testid="error-frequency">
-                    {form.formState.errors.frequency.message}
+                    {String(form.formState.errors.frequency.message || "")}
                   </p>
                 )}
               </div>
@@ -260,7 +260,7 @@ export default function TransactionForm() {
                 />
                 {form.formState.errors.endDate && (
                   <p className="text-sm text-destructive mt-1" data-testid="error-end-date">
-                    {form.formState.errors.endDate.message}
+                    {String(form.formState.errors.endDate.message || "")}
                   </p>
                 )}
               </div>
@@ -279,7 +279,7 @@ export default function TransactionForm() {
                 />
                 {form.formState.errors.maxOccurrences && (
                   <p className="text-sm text-destructive mt-1" data-testid="error-max-occurrences">
-                    {form.formState.errors.maxOccurrences.message}
+                    {String(form.formState.errors.maxOccurrences.message || "")}
                   </p>
                 )}
               </div>
@@ -300,7 +300,7 @@ export default function TransactionForm() {
             />
             {form.formState.errors.description && (
               <p className="text-sm text-destructive mt-1" data-testid="error-description">
-                {form.formState.errors.description.message}
+                {String(form.formState.errors.description.message || "")}
               </p>
             )}
           </div>
@@ -327,7 +327,7 @@ export default function TransactionForm() {
             </Select>
             {form.formState.errors.category && (
               <p className="text-sm text-destructive mt-1" data-testid="error-category">
-                {form.formState.errors.category.message}
+                {String(form.formState.errors.category.message || "")}
               </p>
             )}
           </div>
@@ -351,7 +351,7 @@ export default function TransactionForm() {
             </div>
             {form.formState.errors.amount && (
               <p className="text-sm text-destructive mt-1" data-testid="error-amount">
-                {form.formState.errors.amount.message}
+                {String(form.formState.errors.amount.message || "")}
               </p>
             )}
           </div>

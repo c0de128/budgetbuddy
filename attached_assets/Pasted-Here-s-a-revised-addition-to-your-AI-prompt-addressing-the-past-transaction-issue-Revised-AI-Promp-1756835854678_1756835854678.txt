@@ -1,0 +1,62 @@
+Here's a revised addition to your AI prompt addressing the past transaction issue:
+
+Revised AI Prompt - Fix Past Transaction Addition Bug:
+
+"CRITICAL BUG FIX: Past Transactions Not Being Added
+
+Current Problem:
+
+    Transactions with dates prior to today (e.g., September 1st) are not being added to the system
+    Application appears to reject or ignore past-dated transactions
+    This is preventing users from entering historical financial data
+
+Required Fixes - HIGH PRIORITY:
+
+1. Date Validation Issues:
+
+    Remove any restrictions preventing past-dated transactions
+    Allow transactions to be added for ANY date (past, present, or reasonable future dates)
+    Ensure date picker allows selection of past dates without restrictions
+
+2. Transaction Addition Logic:
+
+    Past Dates: Must be accepted and processed normally
+    Current Date: Should work (verify this is still functioning)
+    Future Dates: Should be allowed for planning purposes
+    NO date-based rejection of valid transactions
+
+3. Database and Backend Fixes:
+
+    Ensure backend API accepts transactions with past dates
+    Remove any server-side validation that blocks historical transactions
+    Check for date filtering that might exclude past transactions from queries
+    Verify database INSERT operations work for all valid dates
+
+4. Frontend Form Issues:
+
+    Date picker component must allow past date selection
+    Form validation should not reject past dates
+    Ensure form submission sends past dates correctly to backend
+    Check for client-side date filtering or validation blocking past dates
+
+5. Display and Sorting:
+
+    Past transactions must appear in the transaction list
+    Ensure proper chronological sorting includes past transactions
+    Running balance calculations must work correctly with past-dated transactions
+    Monthly summaries must include past transactions in their totals
+
+6. Testing Requirements:
+
+    Test adding transactions for various past dates (yesterday, last week, last month)
+    Verify past transactions appear in the correct chronological position
+    Confirm monthly totals update correctly when past transactions are added
+    Test editing past transactions works properly
+
+Business Logic:
+
+    Users need to enter historical data to catch up on their expense tracking
+    Past transactions are essential for accurate financial records
+    No valid reason to restrict past-dated financial entries
+
+Please ensure users can add transactions for ANY past date without restrictions or errors.
