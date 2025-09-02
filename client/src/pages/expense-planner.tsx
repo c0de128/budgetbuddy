@@ -77,7 +77,7 @@ export default function ExpensePlanner() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8">
+      <div className="w-[90%] mx-auto px-4 py-6 sm:px-6 lg:px-8">
         {/* Header */}
         <header className="mb-8">
           <div className="border-b border-border pb-6">
