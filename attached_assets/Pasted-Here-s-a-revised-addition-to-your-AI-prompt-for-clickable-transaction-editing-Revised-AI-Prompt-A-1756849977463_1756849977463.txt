@@ -1,0 +1,61 @@
+Here's a revised addition to your AI prompt for clickable transaction editing:
+Revised AI Prompt - Add Click-to-Edit Functionality:
+Clickable Transaction Editing Feature:
+Required Functionality:
+
+Users should be able to click on ANY transaction row to edit it
+Clicking anywhere on the transaction row should open the edit form/modal
+This provides intuitive, easy access to editing without needing separate edit buttons
+
+Implementation Requirements:
+1. Row Click Handler:
+
+Add click event listener to entire transaction row (<tr> element)
+Clicking anywhere in the row should trigger edit functionality
+Pass the transaction data to the edit form when row is clicked
+
+2. Visual Feedback:
+
+Add hover effect to transaction rows to indicate they are clickable
+Cursor should change to pointer when hovering over transaction rows
+Subtle highlight or background color change on hover
+Clear visual indication that rows are interactive
+
+3. Edit Form Integration:
+
+Clicking row should open the same edit form/modal used by edit buttons
+Pre-populate form with all current transaction data
+Ensure all fields are editable (date, description, category, amount, type, frequency)
+Maintain existing form validation and save functionality
+
+4. User Experience:
+
+Make it intuitive that transactions are clickable
+Smooth transition to edit mode
+Clear indication when edit form opens
+Easy way to cancel editing if clicked accidentally
+
+5. CSS Implementation:
+css/* Make transaction rows clearly clickable */
+.transaction-row {
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.transaction-row:hover {
+  background-color: #f8fafc; /* Light background on hover */
+}
+6. JavaScript Implementation:
+javascriptconst handleRowClick = (transaction) => {
+  // Open edit form with transaction data
+  setEditingTransaction(transaction);
+  setShowEditModal(true);
+};
+7. Accessibility:
+
+Ensure keyboard navigation works (Enter key to edit)
+Add proper ARIA labels for screen readers
+Maintain tab index for accessibility compliance
+
+Goal: Make transaction editing as intuitive as possible by allowing users to simply click on any transaction row to edit it, with clear visual feedback that rows are interactive.
+Please implement click-to-edit functionality for all transaction rows while maintaining the existing edit form and validation system."

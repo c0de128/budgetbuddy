@@ -383,11 +383,22 @@ export default function RecurringTransactions() {
                     key={transaction.id} 
                     className={`
                       ${index % 2 === 0 ? "bg-background" : "bg-muted/20"} 
-                      hover:bg-muted/40 transition-colors border-b border-border/50
+                      hover:bg-muted/40 transition-colors border-b border-border/50 cursor-pointer
                     `}
                     data-testid={`row-transaction-${transaction.id}`}
+                    onClick={() => openEditDialog(transaction)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openEditDialog(transaction);
+                      }
+                    }}
+                    tabIndex={0}
+                    role="button"
+                    aria-label={`Edit transaction: ${transaction.description}`}
+                    title="Click to edit this transaction"
                   >
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4" onClick={(e) => e.stopPropagation()}>
                       <Checkbox
                         checked={selectedTransactions.includes(transaction.id)}
                         onCheckedChange={(checked) => 
