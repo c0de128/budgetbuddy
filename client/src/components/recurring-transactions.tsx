@@ -231,9 +231,39 @@ export default function RecurringTransactions() {
     return 0;
   });
 
+  // Calculate running balances for chronologically sorted transactions
+  const transactionsWithBalance = [...sortedTransactions]
+    .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+    .reduce((acc, transaction, index) => {
+      const previousBalance = index === 0 ? 0 : acc[index - 1].runningBalance;
+      const amount = parseFloat(transaction.amount);
+      const balanceChange = transaction.type === "income" ? amount : -amount;
+      const runningBalance = previousBalance + balanceChange;
+      
+      return [...acc, { ...transaction, runningBalance }];
+    }, [] as Array<Transaction & { runningBalance: number }>);
+  
+  // Re-sort with running balances according to user's current sort preference
+  const sortedTransactionsWithBalance = [...transactionsWithBalance].sort((a, b) => {
+    let aValue: any = a[sortField];
+    let bValue: any = b[sortField];
+
+    if (sortField === 'amount') {
+      aValue = parseFloat(a.amount);
+      bValue = parseFloat(b.amount);
+    } else if (sortField === 'date') {
+      aValue = new Date(a.date);
+      bValue = new Date(b.date);
+    }
+
+    if (aValue < bValue) return sortOrder === 'asc' ? -1 : 1;
+    if (aValue > bValue) return sortOrder === 'asc' ? 1 : -1;
+    return 0;
+  });
+
   // Pagination
-  const totalPages = Math.ceil(sortedTransactions.length / itemsPerPage);
-  const paginatedTransactions = sortedTransactions.slice(
+  const totalPages = Math.ceil(sortedTransactionsWithBalance.length / itemsPerPage);
+  const paginatedTransactions = sortedTransactionsWithBalance.slice(
     (currentPage - 1) * itemsPerPage,
     currentPage * itemsPerPage
   );
@@ -333,14 +363,13 @@ export default function RecurringTransactions() {
                 <SortableHeader field="type" className="text-left min-w-[80px]">Type</SortableHeader>
                 <SortableHeader field="category" className="text-left min-w-[120px] hidden md:table-cell">Category</SortableHeader>
                 <SortableHeader field="amount" className="text-right min-w-[100px]">Amount</SortableHeader>
-                <th className="text-left py-3 px-4 text-sm font-medium text-muted-foreground min-w-[100px] hidden lg:table-cell">Source</th>
-                <th className="text-center py-3 px-4 text-sm font-medium text-muted-foreground min-w-[150px]">Actions</th>
+                <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground min-w-[120px]">Rolling Balance</th>
               </tr>
             </thead>
             <tbody>
               {paginatedTransactions.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="py-12 px-4 text-center text-muted-foreground" data-testid="text-no-transactions">
+                  <td colSpan={7} className="py-12 px-4 text-center text-muted-foreground" data-testid="text-no-transactions">
                     <div className="flex flex-col items-center space-y-2">
                       <Plus className="w-12 h-12 opacity-20" />
                       <p className="text-lg font-medium">No transactions this month</p>
@@ -391,58 +420,17 @@ export default function RecurringTransactions() {
                       {getCategoryLabel(transaction.category)}
                     </td>
                     <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.type === "income" ? "income" : "expense"}`} data-testid={`text-amount-${transaction.id}`}>
-                      {transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount)}
-                    </td>
-                    <td className="py-3 px-4 text-sm text-muted-foreground hidden lg:table-cell" data-testid={`text-source-${transaction.id}`}>
-                      <Badge variant="outline" className="text-xs">
-                        {transaction.recurringTransactionId ? "Recurring" : "One-time"}
-                      </Badge>
-                    </td>
-                    <td className="py-3 px-4">
-                      <div className="flex justify-center space-x-1">
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          onClick={() => openEditDialog(transaction)}
-                          className="text-muted-foreground hover:text-foreground p-1 h-8 w-8"
-                          data-testid={`button-edit-${transaction.id}`}
-                          title="Edit transaction"
-                        >
-                          <Edit2 className="w-4 h-4" />
-                        </Button>
-                        <AlertDialog>
-                          <AlertDialogTrigger asChild>
-                            <Button
-                              variant="ghost"
-                              size="sm"
-                              className="text-destructive hover:text-destructive/80 p-1 h-8 w-8"
-                              data-testid={`button-delete-${transaction.id}`}
-                              title="Delete transaction"
-                            >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </AlertDialogTrigger>
-                          <AlertDialogContent>
-                            <AlertDialogHeader>
-                              <AlertDialogTitle>Delete Transaction</AlertDialogTitle>
-                              <AlertDialogDescription>
-                                Are you sure you want to delete this transaction? This action cannot be undone.
-                                <br /><br />
-                                <strong>{transaction.description}</strong> - {formatCurrency(transaction.amount)}
-                              </AlertDialogDescription>
-                            </AlertDialogHeader>
-                            <AlertDialogFooter>
-                              <AlertDialogCancel>Cancel</AlertDialogCancel>
-                              <AlertDialogAction
-                                onClick={() => deleteTransactionMutation.mutate(transaction.id)}
-                                className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                              >
-                                Delete
-                              </AlertDialogAction>
-                            </AlertDialogFooter>
-                          </AlertDialogContent>
-                        </AlertDialog>
+                      <div className="flex items-center justify-end space-x-1">
+                        {transaction.recurringTransactionId && (
+                          <Badge variant="outline" className="text-xs mr-2">
+                            R
+                          </Badge>
+                        )}
+                        <span>{transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount)}</span>
                       </div>
+                    </td>
+                    <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.runningBalance >= 0 ? "text-green-700" : "text-red-700"}`} data-testid={`text-balance-${transaction.id}`}>
+                      {formatCurrency(Math.abs(transaction.runningBalance).toString())}
                     </td>
                   </tr>
                 ))
@@ -455,7 +443,7 @@ export default function RecurringTransactions() {
         {totalPages > 1 && (
           <div className="flex items-center justify-between p-4 border-t border-border">
             <div className="text-sm text-muted-foreground">
-              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedTransactions.length)} of {sortedTransactions.length} transactions
+              Showing {((currentPage - 1) * itemsPerPage) + 1} to {Math.min(currentPage * itemsPerPage, sortedTransactionsWithBalance.length)} of {sortedTransactionsWithBalance.length} transactions
             </div>
             <div className="flex items-center space-x-2">
               <Button
