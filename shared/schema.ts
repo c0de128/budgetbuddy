@@ -52,7 +52,15 @@ export const insertRecurringTransactionSchema = createInsertSchema(recurringTran
 }).extend({
   amount: z.coerce.number().positive().multipleOf(0.01),
   startDate: z.string().transform((str) => new Date(str)),
-  endDate: z.string().transform((str) => new Date(str)).optional(),
+  endDate: z.union([
+    z.string().transform((str) => str === "" ? undefined : new Date(str)),
+    z.undefined()
+  ]).optional(),
+  maxOccurrences: z.union([
+    z.string().transform((str) => str === "" ? undefined : parseInt(str)),
+    z.number(),
+    z.undefined()
+  ]).optional(),
 });
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
