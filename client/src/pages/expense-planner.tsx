@@ -6,6 +6,7 @@ import TransactionForm from "@/components/transaction-form";
 import QuickStats from "@/components/quick-stats";
 import CategoryBreakdown from "@/components/category-breakdown";
 import RecurringTransactions from "@/components/recurring-transactions";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export default function ExpensePlanner() {
   
@@ -56,20 +57,39 @@ export default function ExpensePlanner() {
               isLoading={isCurrentMonthLoading}
             />
             
+            {/* Collapsible Stats Sections */}
+            <Accordion type="multiple" className="space-y-4">
+              <AccordionItem value="quick-stats" className="border border-border rounded-lg">
+                <AccordionTrigger className="px-6 py-4 hover:no-underline hover:bg-muted/50 rounded-t-lg data-[state=open]:rounded-t-lg data-[state=closed]:rounded-lg">
+                  <span className="text-lg font-semibold text-primary">Quick Stats</span>
+                </AccordionTrigger>
+                <AccordionContent className="px-6 pb-4">
+                  <QuickStats 
+                    transactions={allCurrentMonthTransactions}
+                    isLoading={isCurrentMonthLoading}
+                  />
+                </AccordionContent>
+              </AccordionItem>
+              
+              <AccordionItem value="category-breakdown" className="border border-border rounded-lg">
+                <AccordionTrigger className="px-6 py-4 hover:no-underline hover:bg-muted/50 rounded-t-lg data-[state=open]:rounded-t-lg data-[state=closed]:rounded-lg">
+                  <span className="text-lg font-semibold text-primary">Category Breakdown</span>
+                </AccordionTrigger>
+                <AccordionContent className="px-6 pb-4">
+                  <CategoryBreakdown 
+                    transactions={allCurrentMonthTransactions}
+                    isLoading={isCurrentMonthLoading}
+                  />
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
+            
             <RecurringTransactions />
           </div>
 
           {/* Sidebar */}
           <div className="space-y-6">
             <TransactionForm />
-            <QuickStats 
-              transactions={allCurrentMonthTransactions}
-              isLoading={isCurrentMonthLoading}
-            />
-            <CategoryBreakdown 
-              transactions={allCurrentMonthTransactions}
-              isLoading={isCurrentMonthLoading}
-            />
           </div>
         </div>
 

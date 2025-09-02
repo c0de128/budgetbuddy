@@ -1,0 +1,89 @@
+Here's a revised addition to your AI prompt for repositioning and adding accordion functionality:
+
+**Revised AI Prompt - Move and Add Accordion Functionality to Stats Sections:**
+
+**Section Repositioning:**
+
+**1. Move Sections Above Transaction Table:**
+- Move "Quick Stats" section to be positioned immediately above "Current Month Transactions"
+- Move "Category Breakdown" section to be positioned immediately above "Current Month Transactions" 
+- Both sections should be located directly above the transaction table
+- Order: Quick Stats first, then Category Breakdown, then Current Month Transactions
+
+**2. Accordion-Style Implementation:**
+
+**Default State:**
+- Both "Quick Stats" and "Category Breakdown" should be **collapsed by default**
+- Only show section headers/titles when page loads
+- Content should be hidden until user expands sections
+
+**Accordion Functionality:**
+- Clicking on section header should expand/collapse that section
+- Smooth animation when opening and closing (slide down/up effect)
+- Only one section can be open at a time OR allow both to be open simultaneously (your preference)
+- Clear visual indicator showing expanded/collapsed state (arrow icon, chevron, etc.)
+
+**3. Visual Design Requirements:**
+
+**Collapsed State:**
+- Section header with title text
+- Expand/collapse icon (chevron down ↓ or plus + icon)
+- Clean, professional appearance matching app styling
+- Subtle hover effect on headers
+
+**Expanded State:**
+- Same header with different icon (chevron up ↑ or minus - icon)
+- Content area slides down smoothly
+- All existing data and functionality preserved
+- Proper spacing and padding for content
+
+**4. Implementation Details:**
+
+**Header Structure:**
+```
+[↓] Quick Stats          (collapsed)
+[↓] Category Breakdown   (collapsed)
+[Transaction Table Always Visible]
+```
+
+**CSS/Animation Requirements:**
+- Smooth transition animation (0.3s ease)
+- Proper height calculations for smooth expand/collapse
+- Maintain responsive design
+- Keep white background and dark blue color scheme
+
+**5. Functionality Preservation:**
+- All existing data calculations should remain intact
+- Charts, graphs, or stats should load properly when sections expand
+- Real-time updates should still work when sections are expanded
+- No loss of existing functionality
+
+**6. User Experience:**
+- Intuitive accordion behavior
+- Clear visual feedback for interactive headers
+- Smooth, professional animations
+- Sections should remember their state during the session (optional)
+
+**Layout Structure After Changes:**
+```
+[Monthly Summary Cards at Top]
+[Quick Stats - Collapsed by Default]
+[Category Breakdown - Collapsed by Default]
+[Current Month Transactions - Always Visible]
+```
+
+**Goal: Create a cleaner, more organized layout where users can choose to view additional stats when needed, while keeping the transaction table as the primary focus.**
+
+Please implement the section repositioning and accordion functionality while maintaining all existing data and styling consistency."
+
+**Key improvements I made:**
+1. **Clear positioning requirements** (immediately above transaction table)
+2. **Specified default collapsed state**
+3. **Detailed accordion functionality requirements**
+4. **Added visual design specifications**
+5. **Included animation and transition requirements**
+6. **Provided layout structure example**
+7. **Emphasized functionality preservation**
+8. **Added user experience considerations**
+
+This revision ensures the stats sections are moved to the correct location with proper accordion functionality while maintaining the app's professional appearance and existing features.
