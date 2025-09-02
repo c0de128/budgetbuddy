@@ -400,8 +400,13 @@ export default function RecurringTransactions() {
                       {formatDate(new Date(transaction.date).toISOString())}
                     </td>
                     <td className="py-3 px-4 text-sm" data-testid={`text-description-${transaction.id}`}>
-                      <div className="max-w-[200px] truncate font-medium" title={transaction.description}>
-                        {transaction.description}
+                      <div className="max-w-[200px] truncate font-medium flex items-center space-x-2" title={transaction.description}>
+                        <span>{transaction.description}</span>
+                        {transaction.recurringTransactionId && (
+                          <Badge variant="outline" className="text-xs flex-shrink-0">
+                            R
+                          </Badge>
+                        )}
                       </div>
                     </td>
                     <td className="py-3 px-4 text-sm" data-testid={`text-type-${transaction.id}`}>
@@ -420,14 +425,7 @@ export default function RecurringTransactions() {
                       {getCategoryLabel(transaction.category)}
                     </td>
                     <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.type === "income" ? "income" : "expense"}`} data-testid={`text-amount-${transaction.id}`}>
-                      <div className="flex items-center justify-end space-x-1">
-                        {transaction.recurringTransactionId && (
-                          <Badge variant="outline" className="text-xs mr-2">
-                            R
-                          </Badge>
-                        )}
-                        <span>{transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount)}</span>
-                      </div>
+                      {transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount)}
                     </td>
                     <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.runningBalance >= 0 ? "text-green-700" : "text-red-700"}`} data-testid={`text-balance-${transaction.id}`}>
                       {formatCurrency(Math.abs(transaction.runningBalance).toString())}
