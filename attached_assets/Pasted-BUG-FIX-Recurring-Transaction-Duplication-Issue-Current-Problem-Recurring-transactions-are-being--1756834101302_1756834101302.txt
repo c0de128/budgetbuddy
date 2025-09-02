@@ -1,0 +1,55 @@
+BUG FIX: Recurring Transaction Duplication Issue
+Current Problem:
+
+Recurring transactions are being duplicated incorrectly
+Multiple unwanted copies of the same recurring transaction are appearing
+Transaction generation logic is not working properly
+
+Required Fixes - HIGH PRIORITY:
+1. Recurring Transaction Generation Logic:
+
+Each recurring transaction should generate EXACTLY ONE transaction per scheduled period
+Monthly recurring: Generate only once per month on the specified date
+Bi-monthly recurring: Generate only once every two months on the specified date
+NO duplicate transactions should be created
+
+2. Database Integrity:
+
+Implement proper checks to prevent duplicate transaction creation
+Add unique constraints or validation to prevent multiple transactions for the same recurring rule and date
+Clean up existing duplicate transactions in the database
+
+3. Transaction Generation Rules:
+
+Monthly Recurring: If set for the 15th of each month, should only create ONE transaction on the 15th
+Bi-monthly Recurring: If set for every other month, should only create ONE transaction per cycle
+Date Logic: Properly handle month-end dates (e.g., if set for 31st, handle months with 30 days correctly)
+
+4. Backend Logic Requirements:
+
+Implement proper date calculation algorithms
+Add database queries to check if a transaction already exists before creating new ones
+Use transaction IDs or date+recurring_rule_id combinations to prevent duplicates
+Proper error handling for edge cases
+
+5. Data Cleanup:
+
+Remove all duplicate transactions from existing data
+Implement data migration script if necessary to fix corrupted data
+Ensure clean slate for testing recurring functionality
+
+6. Testing Requirements:
+
+Test monthly recurring over multiple months to ensure no duplicates
+Test bi-monthly recurring over extended periods
+Test edge cases like month-end dates, leap years, etc.
+Verify that editing recurring rules doesn't create additional duplicates
+
+Debug Requirements:
+
+Add logging to track when recurring transactions are generated
+Implement checks to identify and prevent duplicate creation
+Clear error messages if duplicate creation is attempted
+
+NO DUPLICATE TRANSACTIONS SHOULD EVER BE CREATED.
+Please fix the recurring transaction logic completely and ensure each recurring rule generates the correct number of transactions at the correct intervals.

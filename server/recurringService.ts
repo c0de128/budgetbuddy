@@ -1,14 +1,27 @@
 import { db } from "./db";
 import { transactions, recurringTransactions } from "@shared/schema";
-import { eq, and, lte, isNull, or } from "drizzle-orm";
+import { eq, and, lte, isNull, or, desc, sql, count, isNotNull } from "drizzle-orm";
 import type { RecurringTransaction } from "@shared/schema";
 
 export class RecurringTransactionService {
+  private lastGenerationTime: Map<string, number> = new Map();
+  private readonly GENERATION_COOLDOWN = 5 * 60 * 1000; // 5 minutes
   /**
-   * Generate recurring transactions for the current month specifically
+   * Generate recurring transactions for the current month specifically with cooldown protection
    */
   async generateCurrentMonthTransactions(): Promise<void> {
     const now = new Date();
+    const monthKey = `${now.getFullYear()}-${now.getMonth()}`;
+    const lastGeneration = this.lastGenerationTime.get(monthKey);
+    
+    // Check if we've generated recently to prevent excessive calls
+    if (lastGeneration && (Date.now() - lastGeneration) < this.GENERATION_COOLDOWN) {
+      console.log(`[RecurringService] Skipping generation - last run ${Math.round((Date.now() - lastGeneration) / 1000)}s ago`);
+      return;
+    }
+
+    console.log(`[RecurringService] Starting current month transaction generation for ${monthKey}`);
+    
     const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
     
     // Get all active recurring transactions
@@ -20,6 +33,10 @@ export class RecurringTransactionService {
     for (const recurring of activeRecurring) {
       await this.processRecurringTransactionUpToDate(recurring, endOfMonth);
     }
+    
+    // Update last generation time
+    this.lastGenerationTime.set(monthKey, Date.now());
+    console.log(`[RecurringService] Completed generation for ${monthKey}`);
   }
 
   /**
@@ -53,7 +70,7 @@ export class RecurringTransactionService {
           eq(transactions.isProjected, false)
         )
       )
-      .orderBy(transactions.date)
+      .orderBy(desc(transactions.date))
       .limit(1);
 
     // Determine the next due date
@@ -88,7 +105,7 @@ export class RecurringTransactionService {
           eq(transactions.isProjected, false)
         )
       )
-      .orderBy(transactions.date)
+      .orderBy(desc(transactions.date))
       .limit(1);
 
     // Determine the next due date
@@ -110,9 +127,29 @@ export class RecurringTransactionService {
   }
 
   /**
-   * Create an actual transaction from a recurring rule
+   * Create an actual transaction from a recurring rule with duplicate prevention
    */
   private async createActualTransaction(recurring: RecurringTransaction, dueDate: Date): Promise<void> {
+    // Check if transaction already exists for this date and recurring rule
+    const existingTransaction = await db
+      .select()
+      .from(transactions)
+      .where(
+        and(
+          eq(transactions.recurringTransactionId, recurring.id),
+          eq(transactions.date, dueDate),
+          eq(transactions.isProjected, false)
+        )
+      )
+      .limit(1);
+
+    if (existingTransaction.length > 0) {
+      console.log(`[RecurringService] Transaction already exists for ${recurring.description} on ${dueDate.toISOString().split('T')[0]} - skipping duplicate creation`);
+      return;
+    }
+
+    console.log(`[RecurringService] Creating transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]}`);
+    
     await db.insert(transactions).values({
       type: recurring.type,
       date: dueDate,
@@ -125,7 +162,7 @@ export class RecurringTransactionService {
   }
 
   /**
-   * Get the next due date based on frequency
+   * Get the next due date based on frequency with proper month-end handling
    */
   private getNextDueDate(currentDate: Date, frequency: string): Date {
     const nextDate = new Date(currentDate);
@@ -138,10 +175,21 @@ export class RecurringTransactionService {
         nextDate.setDate(nextDate.getDate() + 14);
         break;
       case 'monthly':
+        // Handle month-end dates properly (e.g., Jan 31 -> Feb 28/29)
+        const originalDay = nextDate.getDate();
         nextDate.setMonth(nextDate.getMonth() + 1);
+        // If the day doesn't exist in the new month, use the last day of that month
+        if (nextDate.getDate() !== originalDay) {
+          nextDate.setDate(0); // Go to last day of previous month (which is our target month)
+        }
         break;
       case 'bi-monthly':
+        const originalDayBi = nextDate.getDate();
         nextDate.setMonth(nextDate.getMonth() + 2);
+        // If the day doesn't exist in the new month, use the last day of that month
+        if (nextDate.getDate() !== originalDayBi) {
+          nextDate.setDate(0); // Go to last day of previous month (which is our target month)
+        }
         break;
     }
     
@@ -207,6 +255,59 @@ export class RecurringTransactionService {
       .update(recurringTransactions)
       .set({ isActive })
       .where(eq(recurringTransactions.id, id));
+  }
+
+  /**
+   * Clean up duplicate transactions - CRITICAL BUG FIX
+   */
+  async cleanupDuplicateTransactions(): Promise<number> {
+    console.log('[RecurringService] Starting duplicate transaction cleanup...');
+    
+    // Find all transactions that have duplicates (same recurringTransactionId and date)
+    const duplicates = await db
+      .select({
+        recurringTransactionId: transactions.recurringTransactionId,
+        date: transactions.date,
+        count: sql<number>`count(*)`.as('count'),
+        ids: sql<string[]>`array_agg(${transactions.id} ORDER BY ${transactions.id})`.as('ids')
+      })
+      .from(transactions)
+      .where(
+        and(
+          isNotNull(transactions.recurringTransactionId),
+          eq(transactions.isProjected, false)
+        )
+      )
+      .groupBy(transactions.recurringTransactionId, transactions.date)
+      .having(sql`count(*) > 1`);
+
+    let deletedCount = 0;
+    
+    for (const duplicate of duplicates) {
+      // Keep the first transaction (oldest ID), delete the rest
+      const [keepId, ...deleteIds] = duplicate.ids;
+      
+      console.log(`[RecurringService] Found ${duplicate.count} duplicates for recurring ${duplicate.recurringTransactionId} on ${duplicate.date}. Keeping ${keepId}, deleting: ${deleteIds.join(', ')}`);
+      
+      for (const deleteId of deleteIds) {
+        await db
+          .delete(transactions)
+          .where(eq(transactions.id, deleteId));
+        deletedCount++;
+      }
+    }
+    
+    console.log(`[RecurringService] Cleanup complete - removed ${deletedCount} duplicate transactions`);
+    return deletedCount;
+  }
+
+  /**
+   * Initialize the service and run cleanup
+   */
+  async initialize(): Promise<void> {
+    console.log('[RecurringService] Initializing...');
+    await this.cleanupDuplicateTransactions();
+    console.log('[RecurringService] Initialization complete');
   }
 }
 
