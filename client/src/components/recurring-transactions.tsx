@@ -35,11 +35,16 @@ export default function RecurringTransactions() {
   const [selectedTransactions, setSelectedTransactions] = useState<string[]>([]);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
+  const [showFrequencyChangeDialog, setShowFrequencyChangeDialog] = useState(false);
+  const [pendingFrequencyChange, setPendingFrequencyChange] = useState<any>(null);
+  const [currentFrequency, setCurrentFrequency] = useState<string>("one-time");
 
   // Edit form schema and setup
   const editFormSchema = insertTransactionSchema.extend({
     id: z.string(),
     date: z.string().min(1, "Date is required"),
+    frequency: z.enum(["one-time", "weekly", "bi-weekly", "monthly", "bi-monthly"]).optional(),
+    changeScope: z.enum(["this-only", "all-future"]).optional(),
   });
 
   const editForm = useForm<z.infer<typeof editFormSchema>>({
@@ -115,19 +120,64 @@ export default function RecurringTransactions() {
   // Helper functions for edit dialog
   const openEditDialog = (transaction: Transaction) => {
     setEditingTransaction(transaction);
+    
+    // Determine if this is a recurring transaction and get its frequency
+    const isRecurring = !!transaction.recurringTransactionId;
+    let transactionFrequency = "one-time";
+    
+    if (isRecurring) {
+      // Find the recurring transaction to get the frequency
+      const recurringTx = recurringTransactions.find(rt => rt.id === transaction.recurringTransactionId);
+      if (recurringTx) {
+        transactionFrequency = recurringTx.frequency;
+      }
+    }
+    
+    setCurrentFrequency(transactionFrequency);
+    
     editForm.reset({
       id: transaction.id,
-      date: transaction.date,
+      date: typeof transaction.date === 'string' ? transaction.date.split('T')[0] : transaction.date.toISOString().split('T')[0],
       description: transaction.description,
       category: transaction.category,
       type: transaction.type,
       amount: parseFloat(transaction.amount),
+      frequency: transactionFrequency as "one-time" | "weekly" | "bi-weekly" | "monthly" | "bi-monthly",
     });
     setIsEditDialogOpen(true);
   };
 
   const handleEditSubmit = (data: z.infer<typeof editFormSchema>) => {
+    const isCurrentlyRecurring = currentFrequency !== "one-time";
+    const willBeRecurring = data.frequency && data.frequency !== "one-time";
+    const frequencyChanged = data.frequency !== currentFrequency;
+    
+    // If frequency is changing and affects future transactions, show confirmation dialog
+    if (isCurrentlyRecurring && frequencyChanged) {
+      setPendingFrequencyChange(data);
+      setShowFrequencyChangeDialog(true);
+      return;
+    }
+    
+    // For simple edits or new recurring conversions, proceed directly
+    processEditSubmission(data);
+  };
+
+  const processEditSubmission = (data: z.infer<typeof editFormSchema>) => {
     editTransactionMutation.mutate(data);
+  };
+
+  const handleFrequencyChangeConfirmation = (applyToAll: boolean) => {
+    if (!pendingFrequencyChange) return;
+    
+    const finalData = {
+      ...pendingFrequencyChange,
+      changeScope: applyToAll ? "all-future" : "this-only"
+    };
+    
+    processEditSubmission(finalData);
+    setShowFrequencyChangeDialog(false);
+    setPendingFrequencyChange(null);
   };
 
   const formatCurrency = (amount: string) => {
@@ -577,6 +627,31 @@ export default function RecurringTransactions() {
                 />
               </div>
 
+              <FormField
+                control={editForm.control}
+                name="frequency"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Frequency</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger data-testid="select-edit-frequency">
+                          <SelectValue />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        <SelectItem value="one-time">One-time Transaction</SelectItem>
+                        <SelectItem value="weekly">Weekly</SelectItem>
+                        <SelectItem value="bi-weekly">Bi-weekly</SelectItem>
+                        <SelectItem value="monthly">Monthly</SelectItem>
+                        <SelectItem value="bi-monthly">Bi-monthly</SelectItem>
+                      </SelectContent>
+                    </Select>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+
               <div className="flex justify-end space-x-2 pt-4">
                 <Button 
                   type="button" 
@@ -598,6 +673,35 @@ export default function RecurringTransactions() {
           </Form>
         </DialogContent>
       </Dialog>
+
+      {/* Frequency Change Confirmation Dialog */}
+      <AlertDialog open={showFrequencyChangeDialog} onOpenChange={setShowFrequencyChangeDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Frequency Change Confirmation</AlertDialogTitle>
+            <AlertDialogDescription>
+              This transaction is part of a recurring series. How would you like to apply the frequency change?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowFrequencyChangeDialog(false)}>
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction 
+              onClick={() => handleFrequencyChangeConfirmation(false)}
+              data-testid="button-change-this-only"
+            >
+              Change This Transaction Only
+            </AlertDialogAction>
+            <AlertDialogAction 
+              onClick={() => handleFrequencyChangeConfirmation(true)}
+              data-testid="button-change-all-future"
+            >
+              Change All Future Transactions
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

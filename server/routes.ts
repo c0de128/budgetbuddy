@@ -59,8 +59,43 @@ export async function registerRoutes(app: Express): Promise<Server> {
   app.put("/api/transactions/:id", async (req, res) => {
     try {
       const { id } = req.params;
-      const validatedData = insertTransactionSchema.partial().parse(req.body);
-      const transaction = await storage.updateTransaction(id, validatedData);
+      const { frequency, changeScope, ...transactionData } = req.body;
+      
+      // Validate the transaction data
+      const validatedData = insertTransactionSchema.partial().parse(transactionData);
+      
+      let transaction;
+      
+      // Handle frequency changes
+      if (frequency !== undefined) {
+        const currentTransaction = await storage.getTransaction(id);
+        if (!currentTransaction) {
+          return res.status(404).json({ error: "Transaction not found" });
+        }
+        
+        const isCurrentlyRecurring = !!currentTransaction.recurringTransactionId;
+        const willBeRecurring = frequency !== "one-time";
+        
+        if (!isCurrentlyRecurring && willBeRecurring) {
+          // Convert one-time to recurring
+          const result = await storage.convertToRecurring(id, frequency);
+          if (!result) {
+            return res.status(500).json({ error: "Failed to convert to recurring transaction" });
+          }
+          transaction = result.transaction;
+        } else if (isCurrentlyRecurring && !willBeRecurring) {
+          // Convert recurring to one-time
+          transaction = await storage.convertToOneTime(id, changeScope || "this-only");
+        } else if (isCurrentlyRecurring && willBeRecurring) {
+          // Update recurring frequency
+          transaction = await storage.updateRecurringFrequency(id, frequency, changeScope || "this-only");
+        }
+      }
+      
+      // Apply other transaction updates if provided
+      if (Object.keys(validatedData).length > 0) {
+        transaction = await storage.updateTransaction(id, validatedData);
+      }
       
       if (!transaction) {
         return res.status(404).json({ error: "Transaction not found" });
@@ -71,6 +106,7 @@ export async function registerRoutes(app: Express): Promise<Server> {
       if (error instanceof z.ZodError) {
         res.status(400).json({ error: "Invalid transaction data", details: error.errors });
       } else {
+        console.error('Transaction update error:', error);
         res.status(500).json({ error: "Failed to update transaction" });
       }
     }

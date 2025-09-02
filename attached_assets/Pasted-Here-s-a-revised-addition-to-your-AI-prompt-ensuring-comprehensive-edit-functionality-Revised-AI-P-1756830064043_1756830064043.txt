@@ -1,0 +1,55 @@
+Here's a revised addition to your AI prompt ensuring comprehensive edit functionality:
+
+Revised AI Prompt - Complete Edit Transaction Capabilities:
+
+"Enhanced Edit Transaction Requirements - ALL Fields Editable:
+
+Comprehensive Edit Functionality: The edit transaction feature must allow users to modify ALL transaction properties without restrictions:
+
+Editable Fields - Complete List:
+
+    Date - Full date picker to change transaction date
+    Description - Text input to modify transaction name/memo
+    Category - Dropdown to change expense/income category
+    Amount - Number input to modify transaction amount
+    Type - Toggle between Income/Expense
+    Recurring Frequency - Full dropdown with all options:
+        One-time (convert recurring to one-time)
+        Monthly recurring
+        Bi-monthly recurring
+        Any other frequency options available in the app
+
+Recurring Transaction Edit Logic:
+
+    Frequency Changes:
+        Allow changing from one-time to recurring (and vice versa)
+        Allow changing between different recurring frequencies
+        When changing frequency, prompt user about future transactions:
+            "Apply to this transaction only" (breaks recurring series)
+            "Apply to all future transactions" (updates recurring rule)
+    Converting Transaction Types:
+        One-time → Recurring: Create new recurring rule starting from this transaction
+        Recurring → One-time: Remove from recurring series, keep as standalone transaction
+        Recurring → Different Frequency: Update recurring rule for future transactions
+
+User Experience Requirements:
+
+    All form fields must be interactive and editable
+    Clear visual indicators showing which fields are being modified
+    Dropdown menus must populate with all available options
+    Form must retain current values as defaults when opened
+    No disabled or read-only fields in edit mode
+
+Backend Integration:
+
+    API must handle frequency changes and recurring rule updates
+    Proper database schema updates for recurring transaction modifications
+    Handle cascade effects when recurring rules are changed
+
+Validation and Confirmation:
+
+    Form validation for all fields before saving
+    Confirmation dialogs when changes affect multiple future transactions
+    Clear messaging about what will be updated
+
+Please ensure EVERY field is fully editable with complete functionality - no restrictions or limitations on what users can modify.

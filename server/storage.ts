@@ -35,6 +35,11 @@ export interface IStorage {
   
   // Projected transactions
   getProjectedTransactions(startDate: Date, endDate: Date): Promise<Transaction[]>;
+  
+  // Advanced transaction operations
+  convertToRecurring(transactionId: string, frequency: string): Promise<{ transaction: Transaction; recurringTransaction: RecurringTransaction } | undefined>;
+  convertToOneTime(transactionId: string, changeScope: "this-only" | "all-future"): Promise<Transaction | undefined>;
+  updateRecurringFrequency(transactionId: string, frequency: string, changeScope: "this-only" | "all-future"): Promise<Transaction | undefined>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -240,6 +245,85 @@ export class DatabaseStorage implements IStorage {
     }
 
     return transactions;
+  }
+
+  // Advanced transaction operations
+  async convertToRecurring(transactionId: string, frequency: string): Promise<{ transaction: Transaction; recurringTransaction: RecurringTransaction } | undefined> {
+    const transaction = await this.getTransaction(transactionId);
+    if (!transaction) return undefined;
+
+    // Create recurring transaction rule
+    const recurringTransaction = await this.createRecurringTransaction({
+      type: transaction.type,
+      description: transaction.description,
+      category: transaction.category,
+      amount: parseFloat(transaction.amount),
+      frequency: frequency as "weekly" | "bi-weekly" | "monthly" | "bi-monthly",
+      startDate: transaction.date,
+    });
+
+    // Update the original transaction to link to the recurring rule
+    const updatedTransaction = await this.updateTransaction(transactionId, {
+      recurringTransactionId: recurringTransaction.id,
+    });
+
+    if (!updatedTransaction) return undefined;
+
+    return { transaction: updatedTransaction, recurringTransaction };
+  }
+
+  async convertToOneTime(transactionId: string, changeScope: "this-only" | "all-future"): Promise<Transaction | undefined> {
+    const transaction = await this.getTransaction(transactionId);
+    if (!transaction || !transaction.recurringTransactionId) return undefined;
+
+    if (changeScope === "this-only") {
+      // Just remove the link to the recurring transaction for this transaction
+      return await this.updateTransaction(transactionId, {
+        recurringTransactionId: null,
+      });
+    } else {
+      // "all-future": Deactivate the recurring rule and unlink all future transactions
+      await this.updateRecurringTransaction(transaction.recurringTransactionId, {
+        isActive: false,
+      });
+
+      // Unlink all transactions from this recurring rule
+      await db
+        .update(transactions)
+        .set({ recurringTransactionId: null })
+        .where(eq(transactions.recurringTransactionId, transaction.recurringTransactionId));
+
+      return await this.getTransaction(transactionId);
+    }
+  }
+
+  async updateRecurringFrequency(transactionId: string, frequency: string, changeScope: "this-only" | "all-future"): Promise<Transaction | undefined> {
+    const transaction = await this.getTransaction(transactionId);
+    if (!transaction || !transaction.recurringTransactionId) return undefined;
+
+    if (changeScope === "this-only") {
+      // Create a new recurring rule for this transaction only
+      const newRecurringTransaction = await this.createRecurringTransaction({
+        type: transaction.type,
+        description: transaction.description,
+        category: transaction.category,
+        amount: parseFloat(transaction.amount),
+        frequency: frequency as "weekly" | "bi-weekly" | "monthly" | "bi-monthly",
+        startDate: transaction.date,
+      });
+
+      // Update this transaction to use the new recurring rule
+      return await this.updateTransaction(transactionId, {
+        recurringTransactionId: newRecurringTransaction.id,
+      });
+    } else {
+      // "all-future": Update the existing recurring rule
+      await this.updateRecurringTransaction(transaction.recurringTransactionId, {
+        frequency: frequency as "weekly" | "bi-weekly" | "monthly" | "bi-monthly",
+      });
+
+      return await this.getTransaction(transactionId);
+    }
   }
 }
 
