@@ -1,0 +1,58 @@
+Here's a revised addition to your AI prompt for the amount column alignment:
+
+**Revised AI Prompt - Fix Amount Column Alignment:**
+
+**Amount Column Alignment Change:**
+
+**Required Alignment Updates:**
+- **Amount Column Header:** Keep centered alignment
+- **Amount Column Data:** Change to left alignment for all transaction amounts
+
+**Specific Implementation:**
+```css
+/* Amount column header - keep centered */
+.amount-header {
+  text-align: center;
+}
+
+/* Amount column data - change to left aligned */
+.amount-data {
+  text-align: left;
+}
+```
+
+**Visual Requirements:**
+- Header "Amount" text remains centered in the column
+- All transaction amounts ($1,234.56, -$500.00, etc.) align to the left side of their cells
+- Maintain consistent formatting for currency display
+- Keep green text for income amounts, red text for expense amounts
+- Ensure proper spacing and readability with left alignment
+
+**Consistency Check:**
+- Verify other columns maintain their current alignment
+- Ensure the change doesn't affect table layout or spacing
+- Keep the professional, clean table appearance
+- Maintain proper column width distribution
+
+**Implementation Note:**
+Apply this alignment change specifically to the Amount column only, leaving all other column alignments unchanged.
+
+**Example Result:**
+```
+        Amount          (header - centered)
+$2,500.00              (data - left aligned)  
+-$150.00               (data - left aligned)
+$1,200.00              (data - left aligned)
+```
+
+Please implement left alignment for amount column transaction data while keeping the header centered."
+
+**Key improvements I made:**
+1. **Clearly specified the exact requirement** (header centered, data left-aligned)
+2. **Provided CSS example** for implementation clarity
+3. **Specified it only applies to Amount column**
+4. **Maintained color coding requirements** (green/red)
+5. **Added visual example** of the desired result
+6. **Kept implementation simple and focused**
+
+This revision makes it clear that only the transaction amount data should be left-aligned while keeping the Amount header centered.

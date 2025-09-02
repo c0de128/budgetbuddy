@@ -362,7 +362,7 @@ export default function RecurringTransactions() {
                 <SortableHeader field="description" className="text-left w-2/6">Description</SortableHeader>
                 <SortableHeader field="type" className="text-left w-1/6">Type</SortableHeader>
                 <SortableHeader field="category" className="text-left w-1/6 hidden md:table-cell">Category</SortableHeader>
-                <SortableHeader field="amount" className="text-right w-1/6">Amount</SortableHeader>
+                <SortableHeader field="amount" className="text-center w-1/6">Amount</SortableHeader>
                 <th className="text-right py-3 px-4 text-sm font-medium text-muted-foreground w-1/6">Rolling Balance</th>
               </tr>
             </thead>
@@ -429,7 +429,7 @@ export default function RecurringTransactions() {
                     <td className="py-3 px-4 text-sm text-muted-foreground hidden md:table-cell" data-testid={`text-category-${transaction.id}`}>
                       {getCategoryLabel(transaction.category)}
                     </td>
-                    <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.type === "income" ? "income" : "expense"}`} data-testid={`text-amount-${transaction.id}`}>
+                    <td className={`py-3 px-4 text-sm text-left font-semibold ${transaction.type === "income" ? "income" : "expense"}`} data-testid={`text-amount-${transaction.id}`}>
                       {transaction.type === "income" ? "+" : "-"}{formatCurrency(transaction.amount)}
                     </td>
                     <td className={`py-3 px-4 text-sm text-right font-semibold ${transaction.runningBalance >= 0 ? "text-green-700" : "text-red-700"}`} data-testid={`text-balance-${transaction.id}`}>
