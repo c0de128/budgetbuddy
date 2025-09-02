@@ -1,0 +1,49 @@
+Here's a revised addition to your AI prompt addressing the immediate edit functionality need:
+
+Revised AI Prompt - Implement Edit Functionality NOW:
+
+"URGENT: Remove 'Coming Soon' Message and Implement Full Edit Functionality:
+
+Current Problem:
+
+    Edit buttons currently show 'Edit functionality is coming soon' message
+    This placeholder needs to be replaced with actual working edit functionality immediately
+
+Required Implementation - HIGH PRIORITY:
+
+Replace Placeholder with Working Edit Feature:
+
+    Remove all 'coming soon' messages related to edit functionality
+    Implement immediate edit capability - no placeholders or disabled states
+    Full edit form/modal that actually saves changes to the database
+
+Complete Edit Implementation:
+
+    Edit Button Behavior:
+        When user clicks edit button/icon, open edit form/modal immediately
+        Pre-populate form with current transaction data
+        No placeholder messages or disabled states
+    Edit Form Requirements:
+        All fields must be editable: Date, Description, Category, Amount, Type, Frequency
+        Form validation before saving
+        Working save and cancel buttons
+        Real API calls to backend to persist changes
+    Data Flow:
+        Form submission must update the database via PUT/PATCH API endpoint
+        Frontend state must update immediately after successful save
+        Monthly totals and running balances must recalculate automatically
+        Transaction table must refresh with updated data
+    User Feedback:
+        Success message after successful edit
+        Error handling with clear error messages if save fails
+        Loading states during save operation
+
+Backend Requirements:
+
+    Working PUT/PATCH endpoint for updating transactions
+    Proper data validation and error responses
+    Database updates must persist correctly
+
+NO PLACEHOLDERS OR 'COMING SOON' MESSAGES ALLOWED.
+
+This is a core feature that must work immediately. Please implement full, working edit functionality with complete database integration and remove all placeholder text."
