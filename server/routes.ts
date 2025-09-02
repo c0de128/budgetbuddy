@@ -1,7 +1,8 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
-import { insertTransactionSchema } from "@shared/schema";
+import { insertTransactionSchema, insertRecurringTransactionSchema } from "@shared/schema";
+import { recurringService } from "./recurringService";
 import { z } from "zod";
 
 export async function registerRoutes(app: Express): Promise<Server> {
@@ -64,6 +65,149 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.status(204).send();
     } catch (error) {
       res.status(500).json({ error: "Failed to delete transaction" });
+    }
+  });
+
+  // ===== RECURRING TRANSACTIONS ENDPOINTS =====
+
+  // Get all recurring transactions
+  app.get("/api/recurring-transactions", async (req, res) => {
+    try {
+      const recurringTransactions = await storage.getRecurringTransactions();
+      res.json(recurringTransactions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch recurring transactions" });
+    }
+  });
+
+  // Get single recurring transaction
+  app.get("/api/recurring-transactions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const recurringTransaction = await storage.getRecurringTransaction(id);
+      
+      if (!recurringTransaction) {
+        return res.status(404).json({ error: "Recurring transaction not found" });
+      }
+      
+      res.json(recurringTransaction);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch recurring transaction" });
+    }
+  });
+
+  // Create new recurring transaction
+  app.post("/api/recurring-transactions", async (req, res) => {
+    try {
+      const validatedData = insertRecurringTransactionSchema.parse(req.body);
+      const recurringTransaction = await storage.createRecurringTransaction(validatedData);
+      res.status(201).json(recurringTransaction);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid recurring transaction data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to create recurring transaction" });
+      }
+    }
+  });
+
+  // Update recurring transaction
+  app.put("/api/recurring-transactions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const validatedData = insertRecurringTransactionSchema.partial().parse(req.body);
+      const recurringTransaction = await storage.updateRecurringTransaction(id, validatedData);
+      
+      if (!recurringTransaction) {
+        return res.status(404).json({ error: "Recurring transaction not found" });
+      }
+      
+      res.json(recurringTransaction);
+    } catch (error) {
+      if (error instanceof z.ZodError) {
+        res.status(400).json({ error: "Invalid recurring transaction data", details: error.errors });
+      } else {
+        res.status(500).json({ error: "Failed to update recurring transaction" });
+      }
+    }
+  });
+
+  // Delete recurring transaction
+  app.delete("/api/recurring-transactions/:id", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const deleted = await storage.deleteRecurringTransaction(id);
+      
+      if (!deleted) {
+        return res.status(404).json({ error: "Recurring transaction not found" });
+      }
+      
+      res.status(204).send();
+    } catch (error) {
+      res.status(500).json({ error: "Failed to delete recurring transaction" });
+    }
+  });
+
+  // Get projected transactions for a date range
+  app.get("/api/projected-transactions", async (req, res) => {
+    try {
+      const { startDate, endDate } = req.query;
+      
+      if (!startDate || !endDate) {
+        return res.status(400).json({ error: "startDate and endDate query parameters are required" });
+      }
+      
+      const start = new Date(startDate as string);
+      const end = new Date(endDate as string);
+      
+      if (isNaN(start.getTime()) || isNaN(end.getTime())) {
+        return res.status(400).json({ error: "Invalid date format" });
+      }
+      
+      const projectedTransactions = await storage.getProjectedTransactions(start, end);
+      res.json(projectedTransactions);
+    } catch (error) {
+      res.status(500).json({ error: "Failed to fetch projected transactions" });
+    }
+  });
+
+  // ===== RECURRING TRANSACTION MANAGEMENT =====
+
+  // Generate due transactions from recurring rules
+  app.post("/api/recurring-transactions/generate-due", async (req, res) => {
+    try {
+      await recurringService.generateDueTransactions();
+      res.json({ message: "Due transactions generated successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate due transactions" });
+    }
+  });
+
+  // Generate transactions for a specific recurring rule
+  app.post("/api/recurring-transactions/:id/generate", async (req, res) => {
+    try {
+      const { id } = req.params;
+      await recurringService.generateTransactionsForRecurring(id);
+      res.json({ message: "Transactions generated successfully" });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to generate transactions for recurring rule" });
+    }
+  });
+
+  // Toggle recurring transaction active status
+  app.patch("/api/recurring-transactions/:id/toggle", async (req, res) => {
+    try {
+      const { id } = req.params;
+      const { isActive } = req.body;
+      
+      if (typeof isActive !== 'boolean') {
+        return res.status(400).json({ error: "isActive must be a boolean" });
+      }
+      
+      await recurringService.toggleRecurringTransaction(id, isActive);
+      res.json({ message: `Recurring transaction ${isActive ? 'activated' : 'paused'} successfully` });
+    } catch (error) {
+      res.status(500).json({ error: "Failed to toggle recurring transaction" });
     }
   });
 

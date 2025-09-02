@@ -7,12 +7,29 @@ import TransactionForm from "@/components/transaction-form";
 import QuickStats from "@/components/quick-stats";
 import CategoryBreakdown from "@/components/category-breakdown";
 import EditTransactionModal from "@/components/edit-transaction-modal";
+import RecurringTransactions from "@/components/recurring-transactions";
+import ProjectedTransactions from "@/components/projected-transactions";
 
 export default function ExpensePlanner() {
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
   
   const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
+  });
+
+  // Fetch projected transactions for the next month
+  const nextMonthStart = new Date();
+  nextMonthStart.setMonth(nextMonthStart.getMonth() + 1, 1);
+  const nextMonthEnd = new Date();
+  nextMonthEnd.setMonth(nextMonthEnd.getMonth() + 2, 0);
+  
+  const { data: nextMonthProjections = [] } = useQuery<Transaction[]>({
+    queryKey: ["/api/projected-transactions", nextMonthStart.toISOString().split('T')[0], nextMonthEnd.toISOString().split('T')[0]],
+    queryFn: async () => {
+      const response = await fetch(`/api/projected-transactions?startDate=${nextMonthStart.toISOString().split('T')[0]}&endDate=${nextMonthEnd.toISOString().split('T')[0]}`);
+      if (!response.ok) throw new Error('Failed to fetch projected transactions');
+      return response.json();
+    },
   });
 
   // Calculate financial summaries
@@ -34,6 +51,15 @@ export default function ExpensePlanner() {
     .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
   const remainingBalance = monthlyIncome - monthlyExpenses;
+
+  // Calculate projected income and expenses for next month
+  const projectedIncome = nextMonthProjections
+    .filter(t => t.type === "income")
+    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
+
+  const projectedExpenses = nextMonthProjections
+    .filter(t => t.type === "expense")
+    .reduce((sum, t) => sum + parseFloat(t.amount), 0);
 
   // Calculate running balances for transactions
   const transactionsWithBalance = currentMonthTransactions
@@ -69,6 +95,8 @@ export default function ExpensePlanner() {
               monthlyIncome={monthlyIncome}
               monthlyExpenses={monthlyExpenses}
               remainingBalance={remainingBalance}
+              projectedIncome={projectedIncome}
+              projectedExpenses={projectedExpenses}
               isLoading={isLoading}
             />
             
@@ -77,6 +105,8 @@ export default function ExpensePlanner() {
               isLoading={isLoading}
               onEditTransaction={setEditingTransaction}
             />
+            
+            <RecurringTransactions />
           </div>
 
           {/* Sidebar */}
@@ -90,6 +120,7 @@ export default function ExpensePlanner() {
               transactions={currentMonthTransactions}
               isLoading={isLoading}
             />
+            <ProjectedTransactions monthsAhead={2} />
           </div>
         </div>
 

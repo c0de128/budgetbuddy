@@ -8,15 +8,29 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { insertTransactionSchema } from "@shared/schema";
+import { insertTransactionSchema, insertRecurringTransactionSchema } from "@shared/schema";
 
-const formSchema = insertTransactionSchema.extend({
+const baseTransactionSchema = insertTransactionSchema.extend({
   date: z.string().min(1, "Date is required"),
 });
 
-type FormData = z.infer<typeof formSchema>;
+const recurringFormSchema = insertRecurringTransactionSchema.extend({
+  startDate: z.string().min(1, "Start date is required"),
+  endDate: z.string().optional(),
+});
+
+const combinedFormSchema = z.union([
+  baseTransactionSchema,
+  recurringFormSchema.extend({
+    maxOccurrences: z.coerce.number().positive().optional(),
+  }),
+]);
+
+type TransactionFormData = z.infer<typeof baseTransactionSchema>;
+type RecurringFormData = z.infer<typeof recurringFormSchema> & { maxOccurrences?: number };
 
 const categories = {
   income: [
@@ -38,50 +52,83 @@ const categories = {
 
 export default function TransactionForm() {
   const [transactionType, setTransactionType] = useState<"income" | "expense">("expense");
+  const [isRecurring, setIsRecurring] = useState(false);
   const { toast } = useToast();
   const queryClient = useQueryClient();
 
-  const form = useForm<FormData>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<any>({
+    resolver: zodResolver(isRecurring ? recurringFormSchema : baseTransactionSchema),
     defaultValues: {
       type: "expense",
       date: new Date().toISOString().split('T')[0],
       description: "",
       category: "",
       amount: undefined,
+      // Recurring fields
+      frequency: "monthly",
+      startDate: new Date().toISOString().split('T')[0],
+      endDate: "",
+      maxOccurrences: undefined,
     },
   });
 
   const mutation = useMutation({
-    mutationFn: async (data: FormData) => {
-      return apiRequest("POST", "/api/transactions", data);
+    mutationFn: async (data: any) => {
+      if (isRecurring) {
+        return apiRequest("POST", "/api/recurring-transactions", data);
+      } else {
+        return apiRequest("POST", "/api/transactions", data);
+      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/transactions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/recurring-transactions"] });
       form.reset({
         type: transactionType,
         date: new Date().toISOString().split('T')[0],
         description: "",
         category: "",
         amount: undefined,
+        frequency: "monthly",
+        startDate: new Date().toISOString().split('T')[0],
+        endDate: "",
+        maxOccurrences: undefined,
       });
       toast({
         title: "Success",
-        description: "Transaction added successfully",
+        description: `${isRecurring ? "Recurring transaction" : "Transaction"} added successfully`,
       });
     },
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to add transaction",
+        description: `Failed to add ${isRecurring ? "recurring transaction" : "transaction"}`,
         variant: "destructive",
       });
     },
   });
 
-  const onSubmit = (data: FormData) => {
-    mutation.mutate({ ...data, type: transactionType });
+  const onSubmit = (data: any) => {
+    if (isRecurring) {
+      const recurringData = {
+        ...data,
+        type: transactionType,
+        startDate: data.startDate,
+        endDate: data.endDate || undefined,
+        maxOccurrences: data.maxOccurrences || undefined,
+      };
+      mutation.mutate(recurringData);
+    } else {
+      mutation.mutate({ ...data, type: transactionType });
+    }
   };
+
+  const frequencyOptions = [
+    { value: "weekly", label: "Weekly" },
+    { value: "bi-weekly", label: "Bi-weekly (every 2 weeks)" },
+    { value: "monthly", label: "Monthly" },
+    { value: "bi-monthly", label: "Bi-monthly (every 2 months)" },
+  ];
 
   return (
     <Card>
@@ -124,23 +171,119 @@ export default function TransactionForm() {
             </div>
           </div>
           
-          {/* Date */}
+          {/* Recurring Transaction Toggle */}
+          <div className="flex items-center space-x-2">
+            <Switch
+              id="recurring-toggle"
+              checked={isRecurring}
+              onCheckedChange={(checked) => {
+                setIsRecurring(checked);
+                // Reset form when toggling
+                form.reset({
+                  type: transactionType,
+                  date: new Date().toISOString().split('T')[0],
+                  description: "",
+                  category: "",
+                  amount: undefined,
+                  frequency: "monthly",
+                  startDate: new Date().toISOString().split('T')[0],
+                  endDate: "",
+                  maxOccurrences: undefined,
+                });
+              }}
+              data-testid="switch-recurring"
+            />
+            <Label htmlFor="recurring-toggle" className="text-sm font-medium text-foreground">
+              Make this a recurring transaction
+            </Label>
+          </div>
+
+          {/* Date or Start Date */}
           <div>
-            <Label htmlFor="date" className="block text-sm font-medium text-foreground mb-2">
-              Date
+            <Label htmlFor={isRecurring ? "startDate" : "date"} className="block text-sm font-medium text-foreground mb-2">
+              {isRecurring ? "Start Date" : "Date"}
             </Label>
             <Input
               type="date"
-              id="date"
-              {...form.register("date")}
-              data-testid="input-date"
+              id={isRecurring ? "startDate" : "date"}
+              {...form.register(isRecurring ? "startDate" : "date")}
+              data-testid={isRecurring ? "input-start-date" : "input-date"}
             />
-            {form.formState.errors.date && (
-              <p className="text-sm text-destructive mt-1" data-testid="error-date">
-                {form.formState.errors.date.message}
+            {form.formState.errors[isRecurring ? "startDate" : "date"] && (
+              <p className="text-sm text-destructive mt-1" data-testid={isRecurring ? "error-start-date" : "error-date"}>
+                {String(form.formState.errors[isRecurring ? "startDate" : "date"]?.message || "")}
               </p>
             )}
           </div>
+
+          {/* Recurring-specific fields */}
+          {isRecurring && (
+            <>
+              {/* Frequency */}
+              <div>
+                <Label className="block text-sm font-medium text-foreground mb-2">
+                  Frequency
+                </Label>
+                <Select 
+                  value={form.watch("frequency")} 
+                  onValueChange={(value) => form.setValue("frequency", value)}
+                >
+                  <SelectTrigger data-testid="select-frequency">
+                    <SelectValue placeholder="Select frequency" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {frequencyOptions.map((option) => (
+                      <SelectItem key={option.value} value={option.value}>
+                        {option.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                {form.formState.errors.frequency && (
+                  <p className="text-sm text-destructive mt-1" data-testid="error-frequency">
+                    {form.formState.errors.frequency.message}
+                  </p>
+                )}
+              </div>
+
+              {/* End Date */}
+              <div>
+                <Label htmlFor="endDate" className="block text-sm font-medium text-foreground mb-2">
+                  End Date (Optional)
+                </Label>
+                <Input
+                  type="date"
+                  id="endDate"
+                  {...form.register("endDate")}
+                  data-testid="input-end-date"
+                />
+                {form.formState.errors.endDate && (
+                  <p className="text-sm text-destructive mt-1" data-testid="error-end-date">
+                    {form.formState.errors.endDate.message}
+                  </p>
+                )}
+              </div>
+
+              {/* Max Occurrences */}
+              <div>
+                <Label htmlFor="maxOccurrences" className="block text-sm font-medium text-foreground mb-2">
+                  Max Occurrences (Optional)
+                </Label>
+                <Input
+                  type="number"
+                  id="maxOccurrences"
+                  placeholder="Leave empty for unlimited"
+                  {...form.register("maxOccurrences")}
+                  data-testid="input-max-occurrences"
+                />
+                {form.formState.errors.maxOccurrences && (
+                  <p className="text-sm text-destructive mt-1" data-testid="error-max-occurrences">
+                    {form.formState.errors.maxOccurrences.message}
+                  </p>
+                )}
+              </div>
+            </>
+          )}
           
           {/* Description */}
           <div>

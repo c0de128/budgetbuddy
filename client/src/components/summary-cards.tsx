@@ -1,10 +1,13 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TrendingUp, TrendingDown, Calendar } from "lucide-react";
 
 interface SummaryCardsProps {
   monthlyIncome: number;
   monthlyExpenses: number;
   remainingBalance: number;
+  projectedIncome?: number;
+  projectedExpenses?: number;
   isLoading: boolean;
 }
 
@@ -12,6 +15,8 @@ export default function SummaryCards({
   monthlyIncome, 
   monthlyExpenses, 
   remainingBalance, 
+  projectedIncome = 0,
+  projectedExpenses = 0,
   isLoading 
 }: SummaryCardsProps) {
   const formatCurrency = (amount: number) => {
@@ -48,9 +53,17 @@ export default function SummaryCards({
           <p className="text-2xl font-bold income" data-testid="text-monthly-income">
             {formatCurrency(monthlyIncome)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1" data-testid="text-income-change">
-            Current month total
-          </p>
+          <div className="flex items-center justify-between mt-1">
+            <p className="text-xs text-muted-foreground" data-testid="text-income-change">
+              Current month total
+            </p>
+            {projectedIncome > 0 && (
+              <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                <Calendar className="w-3 h-3" />
+                <span data-testid="text-projected-income">+{formatCurrency(projectedIncome)} projected</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
       
@@ -63,9 +76,17 @@ export default function SummaryCards({
           <p className="text-2xl font-bold expense" data-testid="text-monthly-expenses">
             {formatCurrency(monthlyExpenses)}
           </p>
-          <p className="text-xs text-muted-foreground mt-1" data-testid="text-expenses-change">
-            Current month total
-          </p>
+          <div className="flex items-center justify-between mt-1">
+            <p className="text-xs text-muted-foreground" data-testid="text-expenses-change">
+              Current month total
+            </p>
+            {projectedExpenses > 0 && (
+              <div className="flex items-center space-x-1 text-xs text-muted-foreground">
+                <Calendar className="w-3 h-3" />
+                <span data-testid="text-projected-expenses">+{formatCurrency(projectedExpenses)} projected</span>
+              </div>
+            )}
+          </div>
         </CardContent>
       </Card>
       
