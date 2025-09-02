@@ -137,7 +137,7 @@ export default function RecurringTransactions() {
     
     editForm.reset({
       id: transaction.id,
-      date: typeof transaction.date === 'string' ? transaction.date.split('T')[0] : transaction.date.toISOString().split('T')[0],
+      date: new Date(transaction.date).toISOString().split('T')[0],
       description: transaction.description,
       category: transaction.category,
       type: transaction.type,
@@ -368,7 +368,7 @@ export default function RecurringTransactions() {
                       />
                     </td>
                     <td className="py-3 px-4 text-sm text-muted-foreground" data-testid={`text-date-${transaction.id}`}>
-                      {formatDate(transaction.date)}
+                      {formatDate(new Date(transaction.date).toISOString())}
                     </td>
                     <td className="py-3 px-4 text-sm" data-testid={`text-description-${transaction.id}`}>
                       <div className="max-w-[200px] truncate font-medium" title={transaction.description}>

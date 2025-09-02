@@ -53,17 +53,12 @@ export default function SummaryCards({
           <p className="text-2xl font-bold income" data-testid="text-monthly-income">
             {formatCurrency(monthlyIncome)}
           </p>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground" data-testid="text-income-change">
-              Current month total
-            </p>
-            {projectedIncome > 0 && (
-              <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                <Calendar className="w-3 h-3" />
-                <span data-testid="text-projected-income">+{formatCurrency(projectedIncome)} projected</span>
-              </div>
-            )}
-          </div>
+          {projectedIncome > 0 && (
+            <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
+              <Calendar className="w-3 h-3" />
+              <span data-testid="text-projected-income">+{formatCurrency(projectedIncome)} projected</span>
+            </div>
+          )}
         </CardContent>
       </Card>
       
@@ -76,17 +71,12 @@ export default function SummaryCards({
           <p className="text-2xl font-bold expense" data-testid="text-monthly-expenses">
             {formatCurrency(monthlyExpenses)}
           </p>
-          <div className="flex items-center justify-between mt-1">
-            <p className="text-xs text-muted-foreground" data-testid="text-expenses-change">
-              Current month total
-            </p>
-            {projectedExpenses > 0 && (
-              <div className="flex items-center space-x-1 text-xs text-muted-foreground">
-                <Calendar className="w-3 h-3" />
-                <span data-testid="text-projected-expenses">+{formatCurrency(projectedExpenses)} projected</span>
-              </div>
-            )}
-          </div>
+          {projectedExpenses > 0 && (
+            <div className="flex items-center space-x-1 text-xs text-muted-foreground mt-1">
+              <Calendar className="w-3 h-3" />
+              <span data-testid="text-projected-expenses">+{formatCurrency(projectedExpenses)} projected</span>
+            </div>
+          )}
         </CardContent>
       </Card>
       
@@ -101,9 +91,6 @@ export default function SummaryCards({
             data-testid="text-remaining-balance"
           >
             {formatCurrency(remainingBalance)}
-          </p>
-          <p className="text-xs text-muted-foreground mt-1" data-testid="text-balance-status">
-            Available this month
           </p>
         </CardContent>
       </Card>
