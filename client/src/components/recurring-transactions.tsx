@@ -676,14 +676,16 @@ export default function RecurringTransactions() {
 
       {/* Frequency Change Confirmation Dialog */}
       <AlertDialog open={showFrequencyChangeDialog} onOpenChange={setShowFrequencyChangeDialog}>
-        <AlertDialogContent className="sm:max-w-[425px]">
-          <AlertDialogHeader>
-            <AlertDialogTitle>Frequency Change Confirmation</AlertDialogTitle>
-            <AlertDialogDescription>
+        <AlertDialogContent className="sm:max-w-[600px] w-[90vw] max-h-[80vh] p-6">
+          <AlertDialogHeader className="space-y-4">
+            <AlertDialogTitle className="text-lg font-semibold">
+              Frequency Change Confirmation
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-sm text-muted-foreground leading-relaxed">
               This transaction is part of a recurring series. How would you like to apply the frequency change?
             </AlertDialogDescription>
           </AlertDialogHeader>
-          <AlertDialogFooter className="flex flex-col sm:flex-row gap-2 sm:gap-0">
+          <AlertDialogFooter className="flex flex-col sm:flex-row gap-3 pt-6">
             <AlertDialogCancel 
               onClick={() => setShowFrequencyChangeDialog(false)}
               className="w-full sm:w-auto"
