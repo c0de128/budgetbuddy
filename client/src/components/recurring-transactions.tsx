@@ -23,14 +23,21 @@ import { z } from "zod";
 type SortField = 'description' | 'type' | 'amount' | 'category' | 'date';
 type SortOrder = 'asc' | 'desc';
 
-export default function RecurringTransactions() {
+interface RecurringTransactionsProps {
+  currentMonth: number;
+  currentYear: number;
+  onMonthChange: (month: number) => void;
+  onYearChange: (year: number) => void;
+}
+
+export default function RecurringTransactions({ 
+  currentMonth, 
+  currentYear, 
+  onMonthChange, 
+  onYearChange 
+}: RecurringTransactionsProps) {
   const { toast } = useToast();
   const queryClient = useQueryClient();
-  
-  // Month navigation state
-  const now = new Date();
-  const [currentMonth, setCurrentMonth] = useState(now.getMonth() + 1); // 1-based month
-  const [currentYear, setCurrentYear] = useState(now.getFullYear());
   
   // State for table functionality
   const [currentPage, setCurrentPage] = useState(1);
@@ -68,8 +75,12 @@ export default function RecurringTransactions() {
   const { data: currentMonthTransactions = [], isLoading } = useQuery<Transaction[]>({
     queryKey: ["/api/current-month-transactions", currentMonth, currentYear],
     queryFn: async () => {
-      // For now, we'll use the existing endpoint, but in the future this can be month-specific
-      const response = await fetch("/api/current-month-transactions");
+      // Pass month and year parameters to get month-specific data
+      const url = new URL("/api/current-month-transactions", window.location.origin);
+      url.searchParams.set("month", currentMonth.toString());
+      url.searchParams.set("year", currentYear.toString());
+      
+      const response = await fetch(url.toString());
       if (!response.ok) throw new Error('Failed to fetch transactions');
       return response.json();
     },
@@ -210,28 +221,28 @@ export default function RecurringTransactions() {
   
   const navigateToPreviousMonth = () => {
     if (currentMonth === 1) {
-      setCurrentMonth(12);
-      setCurrentYear(currentYear - 1);
+      onMonthChange(12);
+      onYearChange(currentYear - 1);
     } else {
-      setCurrentMonth(currentMonth - 1);
+      onMonthChange(currentMonth - 1);
     }
     setCurrentPage(1);
   };
   
   const navigateToNextMonth = () => {
     if (currentMonth === 12) {
-      setCurrentMonth(1);
-      setCurrentYear(currentYear + 1);
+      onMonthChange(1);
+      onYearChange(currentYear + 1);
     } else {
-      setCurrentMonth(currentMonth + 1);
+      onMonthChange(currentMonth + 1);
     }
     setCurrentPage(1);
   };
   
   const handleMonthChange = (value: string) => {
     const [year, month] = value.split('-').map(Number);
-    setCurrentYear(year);
-    setCurrentMonth(month);
+    onYearChange(year);
+    onMonthChange(month);
     setCurrentPage(1);
   };
   

@@ -16,29 +16,51 @@ export async function registerRoutes(app: Express): Promise<Server> {
     }
   });
 
-  // Get current month transactions (recurring + one-time)
+  // Get month transactions (recurring + one-time) - supports month/year parameters
   app.get("/api/current-month-transactions", async (req, res) => {
     try {
-      // Ensure current month recurring transactions are generated
-      await recurringService.generateCurrentMonthTransactions();
-      
-      // Get the current month date range
+      // Parse month and year from query parameters, default to current month
       const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-      const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      const requestedMonth = req.query.month ? parseInt(req.query.month as string) : now.getMonth() + 1; // 1-based
+      const requestedYear = req.query.year ? parseInt(req.query.year as string) : now.getFullYear();
       
+      // Validate month and year
+      if (requestedMonth < 1 || requestedMonth > 12) {
+        return res.status(400).json({ error: "Month must be between 1 and 12" });
+      }
       
-      // Get all transactions for current month (both one-time and generated recurring)
-      const currentMonthTransactions = await storage.getTransactionsByDateRange(
+      if (requestedYear < 2020 || requestedYear > 2030) {
+        return res.status(400).json({ error: "Year must be between 2020 and 2030" });
+      }
+      
+      // Calculate start and end of the requested month
+      const startOfMonth = new Date(requestedYear, requestedMonth - 1, 1); // Convert to 0-based month
+      const endOfMonth = new Date(requestedYear, requestedMonth, 0); // Last day of month
+      
+      console.log(`[DEBUG] Current month filtering:`);
+      console.log(`[DEBUG] Now: ${now.toISOString()}`);
+      console.log(`[DEBUG] Start of month: ${startOfMonth.toISOString()}`);
+      console.log(`[DEBUG] End of month: ${endOfMonth.toISOString()}`);
+      console.log(`[DEBUG] Date range query: ${startOfMonth.toISOString().split('T')[0]} to ${endOfMonth.toISOString().split('T')[0]}`);
+      
+      // Ensure recurring transactions for the requested month are generated
+      await recurringService.generateMonthTransactions(requestedYear, requestedMonth);
+      
+      // Get all transactions for the requested month (both one-time and generated recurring)
+      const monthTransactions = await storage.getTransactionsByDateRange(
         startOfMonth.toISOString().split('T')[0], 
         endOfMonth.toISOString().split('T')[0]
       );
       
+      console.log(`[DEBUG] Retrieved ${monthTransactions.length} transactions:`);
+      monthTransactions.forEach(t => {
+        console.log(`[DEBUG] - ${t.date}: ${t.description}`);
+      });
       
-      res.json(currentMonthTransactions);
+      res.json(monthTransactions);
     } catch (error) {
-      console.error('Error fetching current month transactions:', error);
-      res.status(500).json({ error: "Failed to fetch current month transactions" });
+      console.error('Error fetching month transactions:', error);
+      res.status(500).json({ error: "Failed to fetch month transactions" });
     }
   });
 

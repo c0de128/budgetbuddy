@@ -52,6 +52,39 @@ export class RecurringTransactionService {
   }
   
   /**
+   * Generate recurring transactions for a specific month and year
+   */
+  async generateMonthTransactions(year: number, month: number): Promise<void> {
+    const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+    const lastGeneration = this.lastGenerationTime.get(monthKey);
+    
+    // Check if we've generated recently to prevent excessive calls
+    if (lastGeneration && (Date.now() - lastGeneration) < this.GENERATION_COOLDOWN) {
+      console.log(`[RecurringService] Skipping generation for ${monthKey} - last run ${Math.round((Date.now() - lastGeneration) / 1000)}s ago`);
+      return;
+    }
+
+    console.log(`[RecurringService] Starting transaction generation for ${monthKey}`);
+    
+    // Calculate end of the specified month
+    const endOfMonth = new Date(year, month, 0); // Last day of the month
+    
+    // Get all active recurring transactions
+    const activeRecurring = await db
+      .select()
+      .from(recurringTransactions)
+      .where(eq(recurringTransactions.isActive, true));
+
+    for (const recurring of activeRecurring) {
+      await this.processRecurringTransactionUpToDate(recurring, endOfMonth);
+    }
+    
+    // Update last generation time
+    this.lastGenerationTime.set(monthKey, Date.now());
+    console.log(`[RecurringService] Completed generation for ${monthKey}`);
+  }
+  
+  /**
    * Internal method for current month transaction generation
    */
   private async generateCurrentMonthTransactions_Internal(force: boolean = false): Promise<void> {

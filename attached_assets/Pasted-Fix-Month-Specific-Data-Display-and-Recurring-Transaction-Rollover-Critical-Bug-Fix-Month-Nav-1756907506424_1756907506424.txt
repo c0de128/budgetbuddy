@@ -1,0 +1,60 @@
+Fix Month-Specific Data Display and Recurring Transaction Rollover:**
+
+**Critical Bug Fix: Month Navigation Showing Incorrect Transaction Data**
+
+**Current Problem:**
+The month navigation is functional, but all months are displaying September transaction data instead of their respective month's transactions. Additionally, recurring transactions are not automatically rolling over to future months as expected.
+
+**Required Fixes:**
+
+**Month-Specific Data Display:**
+- Ensure each month displays only its own transactions, not September's data
+- Fix database queries to filter transactions by the selected month and year
+- Update frontend data fetching to request month-specific transaction data
+- Verify that the month/year parameters are being passed correctly to all data retrieval functions
+
+**Recurring Transaction Automatic Rollover:**
+- Implement automatic generation of recurring transactions when navigating to future months
+- Monthly recurring transactions should appear in every month after their start date
+- Bi-monthly recurring transactions should appear in the correct alternating months
+- Weekly and other frequency recurring transactions should generate according to their schedules
+- Ensure recurring transactions maintain their original amounts, categories, and descriptions
+
+**Month Initialization Process:**
+- When a user navigates to a future month for the first time, automatically initialize that month
+- Generate all due recurring transactions for the selected month
+- Copy or rollover budget data from previous month (if rollover is enabled)
+- Apply any seasonal budget adjustments for the selected month
+- Mark the month as initialized to prevent duplicate processing
+
+**Data Filtering and Retrieval:**
+- Update all transaction queries to include proper month and year filtering
+- Ensure monthly summary cards show totals specific to the selected month
+- Fix running balance calculations to be specific to each month's transactions
+- Update category breakdowns and statistics to reflect the correct month's data
+
+**Database Query Corrections:**
+- Fix transaction retrieval to filter by transaction_date month and year
+- Ensure recurring transaction generation creates entries with correct dates
+- Update budget queries to retrieve month-specific budget data
+- Verify all aggregation queries (totals, categories, etc.) use proper month filtering
+
+**User Experience Requirements:**
+- Month transitions should smoothly load the correct month's data
+- Loading states should appear while month-specific data is being fetched
+- Error handling for months that fail to initialize properly
+- Visual confirmation that the displayed data matches the selected month
+
+**Recurring Transaction Logic:**
+- Check existing recurring rules when initializing a new month
+- Generate transactions for all active recurring rules that are due in the target month
+- Prevent duplicate recurring transactions if a month is visited multiple times
+- Handle edge cases like month-end dates (31st of month in months with fewer days)
+
+**Testing Requirements:**
+- Verify each month shows only its own transactions
+- Confirm recurring transactions appear in correct months according to their frequency
+- Test navigation between multiple months to ensure data separation
+- Validate that monthly totals and summaries are accurate for each month
+
+The application should function so that October shows October transactions, November shows November transactions, etc., with all recurring transactions automatically generated and displayed in their appropriate months.

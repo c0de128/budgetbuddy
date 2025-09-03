@@ -9,14 +9,28 @@ import RecurringTransactions from "@/components/recurring-transactions";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 
 export default function ExpensePlanner() {
+  // Month navigation state - lifted up to parent level
+  const now = new Date();
+  const [currentMonth, setCurrentMonth] = useState(now.getMonth() + 1); // 1-based month
+  const [currentYear, setCurrentYear] = useState(now.getFullYear());
   
   const { data: transactions = [], isLoading } = useQuery<Transaction[]>({
     queryKey: ["/api/transactions"],
   });
 
-  // Get current month transactions (both one-time and recurring)
+  // Get current month transactions (both one-time and recurring) with month/year filtering
   const { data: allCurrentMonthTransactions = [], isLoading: isCurrentMonthLoading } = useQuery<Transaction[]>({
-    queryKey: ["/api/current-month-transactions"],
+    queryKey: ["/api/current-month-transactions", currentMonth, currentYear],
+    queryFn: async () => {
+      // Pass month and year parameters to get month-specific data
+      const url = new URL("/api/current-month-transactions", window.location.origin);
+      url.searchParams.set("month", currentMonth.toString());
+      url.searchParams.set("year", currentYear.toString());
+      
+      const response = await fetch(url.toString());
+      if (!response.ok) throw new Error('Failed to fetch transactions');
+      return response.json();
+    },
   });
 
 
@@ -84,7 +98,12 @@ export default function ExpensePlanner() {
               </AccordionItem>
             </Accordion>
             
-            <RecurringTransactions />
+            <RecurringTransactions 
+              currentMonth={currentMonth}
+              currentYear={currentYear}
+              onMonthChange={setCurrentMonth}
+              onYearChange={setCurrentYear}
+            />
           </div>
 
           {/* Sidebar */}
