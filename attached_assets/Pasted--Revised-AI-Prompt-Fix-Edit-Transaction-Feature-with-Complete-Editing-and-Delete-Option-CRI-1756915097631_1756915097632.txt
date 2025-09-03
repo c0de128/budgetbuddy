@@ -1,0 +1,87 @@
+**Revised AI Prompt - Fix Edit Transaction Feature with Complete Editing and Delete Option:**
+
+**CRITICAL BUG FIX: Edit Transaction Feature Missing Editable Fields and Delete Option**
+
+**Current Problem:**
+The edit transaction feature is not allowing users to modify all transaction details, and there is no option to delete transactions from within the edit interface.
+
+**Required Fix - Make ALL Fields Fully Editable with Delete Option:**
+
+**Complete List of Required Editable Fields:**
+- Transaction Date - Full date picker allowing any past, present, or future date selection
+- Description - Text input field for transaction name/memo (up to 35 characters as specified)
+- Category - Dropdown menu with all available categories, allowing category changes
+- Transaction Type - Toggle or dropdown to switch between Income and Expense
+- Amount - Number input allowing full amount modification with proper decimal handling
+- Recurring Frequency - Dropdown with all frequency options (One-time, Monthly, Bi-monthly, etc.)
+
+**Delete Transaction Option:**
+- Add prominent DELETE button or option within the edit transaction interface
+- Delete button should be clearly visible but styled to prevent accidental clicks
+- Implement confirmation dialog before deleting ("Are you sure you want to delete this transaction?")
+- Provide option to delete single instance or entire recurring series for recurring transactions
+- After successful deletion, close edit form and remove transaction from list immediately
+
+**Edit Form Requirements:**
+- All fields must be interactive and modifiable
+- Pre-populate form with current transaction data as default values
+- No fields should be disabled, grayed out, or read-only
+- All dropdown menus must show complete option lists
+- Form validation should work for all modified fields
+
+**Delete Functionality Requirements:**
+- Delete button should be easily accessible within the edit form
+- Confirmation dialog must clearly explain what will be deleted
+- For recurring transactions, offer choice to delete single instance or entire series
+- Permanent deletion from database with no possibility of resurrection
+- Immediate UI updates after successful deletion
+
+**Action Buttons Layout:**
+- Save/Update button to save changes
+- Cancel button to close form without saving
+- Delete button with appropriate warning styling (red color, clear labeling)
+- All buttons should be clearly labeled and properly positioned
+
+**Recurring Transaction Delete Logic:**
+- For one-time transactions: Simple delete with confirmation
+- For recurring transactions: Present options:
+  - "Delete this instance only"
+  - "Delete this and all future instances"
+  - "Delete entire recurring series"
+- Clear explanation of what each delete option will accomplish
+
+**Safety and Confirmation:**
+- Confirmation dialog must appear before any deletion
+- Different confirmation messages for one-time vs recurring transactions
+- Option to cancel deletion if user changes mind
+- Clear warning about permanent data loss
+
+**User Experience Requirements:**
+- Edit form should be intuitive and responsive
+- Delete option should be obvious but not accidentally clickable
+- Clear visual distinction between Save, Cancel, and Delete actions
+- Smooth form interaction without glitches or freezing
+- Immediate feedback after successful save or delete operations
+
+**Database Requirements:**
+- Ensure DELETE operations permanently remove records from database
+- No soft deletes or hidden records that might reappear
+- Proper cascade deletion for recurring transaction series if applicable
+- Transaction must disappear from all views and calculations immediately
+
+**Testing Requirements:**
+- Test editing each individual field to ensure functionality
+- Test deleting one-time transactions with confirmation
+- Test deleting recurring transactions with different options
+- Verify deleted transactions never reappear
+- Test that monthly summaries update correctly after deletion
+- Confirm running balances recalculate after transaction removal
+
+**Expected Behavior:**
+When a user clicks to edit any transaction, they should be able to:
+1. Modify EVERY aspect of that transaction (date, description, category, type, amount, frequency)
+2. Save changes successfully
+3. Delete the transaction with proper confirmation
+4. See immediate updates in the transaction list and monthly summaries
+
+Please ensure the edit transaction feature provides complete access to modify all transaction properties AND includes a functional delete option with proper confirmation dialogs.
