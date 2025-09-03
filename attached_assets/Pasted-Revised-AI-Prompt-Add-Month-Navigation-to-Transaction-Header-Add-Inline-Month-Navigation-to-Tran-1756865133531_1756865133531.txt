@@ -1,0 +1,43 @@
+Revised AI Prompt - Add Month Navigation to Transaction Header:
+
+Add Inline Month Navigation to Transaction Table Header:
+
+Position month navigation controls directly to the right of the "Current Month Transactions (September 2025)" header text. The navigation should be integrated into the same horizontal line as the header, creating a clean, space-efficient layout.
+
+Navigation Components Required:
+
+    Previous month arrow button (left arrow)
+    Month/year dropdown selector showing current selection
+    Next month arrow button (right arrow)
+    Add new month button (plus icon)
+
+Layout Requirements:
+
+    Header text on the left side of the container
+    Navigation controls aligned to the right side of the same container
+    Both elements should be vertically centered and on the same horizontal line
+    Maintain responsive design that adapts to smaller screens
+
+Styling Requirements:
+
+    Compact, professional navigation controls that don't overpower the header
+    Consistent with existing app color scheme (white background, dark blue accents)
+    Subtle background or border for the navigation group to distinguish it from header text
+    Hover effects and disabled states for navigation buttons
+    Smooth transitions when switching between months
+
+Functionality Requirements:
+
+    Month dropdown shows all available months (past and future)
+    Previous/next buttons navigate to adjacent months
+    Add button allows creation of new future months
+    All navigation triggers smooth month transitions with loading states
+    Navigation updates the header text to reflect the newly selected month
+
+Mobile Responsiveness:
+
+    On smaller screens, navigation may stack below the header or compress appropriately
+    Ensure all navigation elements remain easily tappable on mobile devices
+    Consider hiding less critical elements on very small screens if needed
+
+The goal is to provide intuitive, accessible month navigation without requiring users to scroll or look elsewhere on the page to change the displayed month.

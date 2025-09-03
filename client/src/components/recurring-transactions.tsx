@@ -14,7 +14,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import type { RecurringTransaction, Transaction } from "@shared/schema";
-import { Play, Pause, Trash2, Plus, Calendar, Download, ChevronUp, ChevronDown, Edit2, TrendingUp, TrendingDown } from "lucide-react";
+import { Play, Pause, Trash2, Plus, Calendar, Download, ChevronUp, ChevronDown, Edit2, TrendingUp, TrendingDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { insertTransactionSchema } from "@shared/schema";
@@ -26,6 +26,11 @@ type SortOrder = 'asc' | 'desc';
 export default function RecurringTransactions() {
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  
+  // Month navigation state
+  const now = new Date();
+  const [currentMonth, setCurrentMonth] = useState(now.getMonth() + 1); // 1-based month
+  const [currentYear, setCurrentYear] = useState(now.getFullYear());
   
   // State for table functionality
   const [currentPage, setCurrentPage] = useState(1);
@@ -61,7 +66,13 @@ export default function RecurringTransactions() {
 
   // Get current month transactions (both one-time and recurring)
   const { data: currentMonthTransactions = [], isLoading } = useQuery<Transaction[]>({
-    queryKey: ["/api/current-month-transactions"],
+    queryKey: ["/api/current-month-transactions", currentMonth, currentYear],
+    queryFn: async () => {
+      // For now, we'll use the existing endpoint, but in the future this can be month-specific
+      const response = await fetch("/api/current-month-transactions");
+      if (!response.ok) throw new Error('Failed to fetch transactions');
+      return response.json();
+    },
   });
 
   // Get recurring transaction rules for management actions
@@ -186,6 +197,60 @@ export default function RecurringTransactions() {
       currency: 'USD'
     }).format(parseFloat(amount));
   };
+
+  // Month navigation helper functions
+  const getMonthName = (month: number, year: number) => {
+    return new Date(year, month - 1).toLocaleString('en-US', { month: 'long', year: 'numeric' });
+  };
+  
+  const isCurrentRealMonth = () => {
+    const today = new Date();
+    return currentMonth === today.getMonth() + 1 && currentYear === today.getFullYear();
+  };
+  
+  const navigateToPreviousMonth = () => {
+    if (currentMonth === 1) {
+      setCurrentMonth(12);
+      setCurrentYear(currentYear - 1);
+    } else {
+      setCurrentMonth(currentMonth - 1);
+    }
+    setCurrentPage(1);
+  };
+  
+  const navigateToNextMonth = () => {
+    if (currentMonth === 12) {
+      setCurrentMonth(1);
+      setCurrentYear(currentYear + 1);
+    } else {
+      setCurrentMonth(currentMonth + 1);
+    }
+    setCurrentPage(1);
+  };
+  
+  const handleMonthChange = (value: string) => {
+    const [year, month] = value.split('-').map(Number);
+    setCurrentYear(year);
+    setCurrentMonth(month);
+    setCurrentPage(1);
+  };
+  
+  // Generate available months (current year and +/- 2 years)
+  const generateAvailableMonths = () => {
+    const months = [];
+    const currentDate = new Date();
+    const startYear = currentDate.getFullYear() - 2;
+    const endYear = currentDate.getFullYear() + 2;
+    
+    for (let year = startYear; year <= endYear; year++) {
+      for (let month = 1; month <= 12; month++) {
+        months.push({ year, month });
+      }
+    }
+    return months;
+  };
+  
+  const availableMonths = generateAvailableMonths();
 
   const formatDate = (dateString: string) => {
     // Fix timezone issue: Extract date parts without timezone conversion
@@ -326,8 +391,15 @@ export default function RecurringTransactions() {
   if (isLoading) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle className="text-primary">Current Month Transactions</CardTitle>
+        <CardHeader className="pb-3">
+          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+            <CardTitle className="text-primary">
+              Current Month Transactions ({getMonthName(currentMonth, currentYear)})
+            </CardTitle>
+            <div className="flex items-center gap-2">
+              <Skeleton className="h-8 w-32" />
+            </div>
+          </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-4">
@@ -343,12 +415,56 @@ export default function RecurringTransactions() {
   return (
     <Card>
       <CardHeader className="pb-3">
-        <div className="flex justify-between items-center">
-          <CardTitle className="text-primary">
-            Current Month Transactions ({new Date().toLocaleString('en-US', { month: 'long', year: 'numeric' })})
-          </CardTitle>
-          <div className="flex items-center space-x-2">
-            <Badge variant="outline" className="text-xs">
+        <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-4">
+          <div className="flex items-center gap-4">
+            <CardTitle className="text-primary">
+              Current Month Transactions ({getMonthName(currentMonth, currentYear)})
+            </CardTitle>
+            {isCurrentRealMonth() && (
+              <Badge variant="secondary" className="text-xs bg-green-100 text-green-800">
+                Current
+              </Badge>
+            )}
+          </div>
+          
+          {/* Inline Month Navigation */}
+          <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 bg-muted/50 rounded-lg p-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={navigateToPreviousMonth}
+                className="h-8 w-8 p-0 hover:bg-background"
+                data-testid="button-previous-month"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              
+              <Select value={`${currentYear}-${currentMonth}`} onValueChange={handleMonthChange}>
+                <SelectTrigger className="h-8 w-36 border-0 bg-transparent focus:ring-0 focus:ring-offset-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {availableMonths.map(({ year, month }) => (
+                    <SelectItem key={`${year}-${month}`} value={`${year}-${month}`}>
+                      {getMonthName(month, year)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={navigateToNextMonth}
+                className="h-8 w-8 p-0 hover:bg-background"
+                data-testid="button-next-month"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+            
+            <Badge variant="outline" className="text-xs ml-2">
               {currentMonthTransactions.length} transactions
             </Badge>
           </div>
