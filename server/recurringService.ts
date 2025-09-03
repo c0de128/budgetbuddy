@@ -56,7 +56,8 @@ export class RecurringTransactionService {
    */
   private async generateCurrentMonthTransactions_Internal(force: boolean = false): Promise<void> {
     const now = new Date();
-    const monthKey = `${now.getFullYear()}-${now.getMonth()}`;
+    // FIX: Use 1-based month for clearer logging (getMonth() returns 0-11, so add 1)
+    const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
     const lastGeneration = this.lastGenerationTime.get(monthKey);
     
     // Check if we've generated recently to prevent excessive calls (unless forced)

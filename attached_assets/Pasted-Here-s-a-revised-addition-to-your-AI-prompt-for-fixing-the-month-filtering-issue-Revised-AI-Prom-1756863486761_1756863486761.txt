@@ -1,0 +1,80 @@
+Here's a revised addition to your AI prompt for fixing the month filtering issue:
+
+**Revised AI Prompt - Fix Month Filtering Bug:**
+
+**CRITICAL BUG FIX: Incorrect Month Display**
+
+**Current Problem:**
+- September transactions view is showing August transactions
+- Month filtering logic is not working correctly
+- Wrong transactions are being displayed for the selected month
+
+**Required Fixes - HIGH PRIORITY:**
+
+**1. Month Filtering Logic Fix:**
+- Ensure "Current Month Transactions" only shows transactions for the actual current month
+- September view should ONLY show September transactions (no August data)
+- Verify date comparison logic is using correct month boundaries
+
+**2. Date Range Filtering:**
+- **Correct September Range:** September 1st, 2025 to September 30th, 2025
+- **Incorrect Behavior:** Showing transactions from August 2025
+- Fix database queries or frontend filtering to use proper date ranges
+
+**3. Debugging Requirements:**
+- Log the actual date filtering being applied
+- Verify which transactions are being retrieved from database
+- Check if month calculation is off by one (common programming error)
+- Ensure timezone handling is correct
+
+**4. Database Query Fix:**
+```sql
+-- Ensure queries filter by correct month
+SELECT * FROM transactions 
+WHERE transaction_date >= '2025-09-01' 
+AND transaction_date <= '2025-09-30'
+-- NOT August dates
+```
+
+**5. Frontend Date Logic:**
+- Verify JavaScript date handling:
+  - `new Date().getMonth()` returns 0-11 (August = 7, September = 8)
+  - Ensure proper month indexing
+  - Check for off-by-one errors in month calculations
+
+**6. Testing Requirements:**
+- Test with transactions from different months
+- Verify August transactions only appear in August view
+- Verify September transactions only appear in September view
+- Test month boundary edge cases (last day of month, first day of month)
+
+**7. Monthly Summary Integration:**
+- Ensure monthly summary cards also use correct month filtering
+- Verify totals are calculated from correct month's transactions only
+- Check that recurring transaction generation uses proper month logic
+
+**Common Issues to Check:**
+- Month indexing (0-based vs 1-based)
+- Timezone conversion problems
+- Incorrect date range boundaries
+- Database date format inconsistencies
+- Frontend date parsing errors
+
+**Expected Behavior:**
+- September view shows ONLY September 2025 transactions
+- August view shows ONLY August 2025 transactions
+- No cross-month data contamination
+- Proper month boundaries enforced
+
+**Please fix the month filtering logic immediately to ensure correct transaction display for each month.**
+
+**Key improvements I made:**
+1. **Identified specific problem** (August data in September view)
+2. **Added debugging requirements** to identify root cause
+3. **Provided SQL example** for correct filtering
+4. **Listed common date-related programming errors**
+5. **Added comprehensive testing requirements**
+6. **Specified expected behavior clearly**
+7. **Emphasized the critical nature** of the fix
+
+This revision should help identify and fix the month filtering issue causing incorrect transaction display across months.
