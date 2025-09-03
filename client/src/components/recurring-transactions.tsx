@@ -188,7 +188,16 @@ export default function RecurringTransactions() {
   };
 
   const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', {
+    // Fix timezone issue: Extract date parts without timezone conversion
+    const date = new Date(dateString);
+    const year = date.getUTCFullYear();
+    const month = date.getUTCMonth();
+    const day = date.getUTCDate();
+    
+    // Create a local date object to avoid timezone shifting
+    const localDate = new Date(year, month, day);
+    
+    return localDate.toLocaleDateString('en-US', {
       month: 'short',
       day: 'numeric',
       year: 'numeric'

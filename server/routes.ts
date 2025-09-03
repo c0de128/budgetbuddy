@@ -27,11 +27,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
       const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
       const endOfMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0);
       
+      
       // Get all transactions for current month (both one-time and generated recurring)
       const currentMonthTransactions = await storage.getTransactionsByDateRange(
         startOfMonth.toISOString().split('T')[0], 
         endOfMonth.toISOString().split('T')[0]
       );
+      
       
       res.json(currentMonthTransactions);
     } catch (error) {
