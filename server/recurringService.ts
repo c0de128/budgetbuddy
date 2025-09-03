@@ -226,7 +226,7 @@ export class RecurringTransactionService {
       }
       
       if (generatedCount > 0) {
-        console.log(`[RecurringService] Generated ${generatedCount} transactions for ${recurring.description}`);
+        console.log(`[RecurringService] Generated ${generatedCount} ${recurring.type} transactions for ${recurring.description}`);
       }
     } catch (error) {
       console.error(`[RecurringService] Error processing recurring transaction ${recurring.description}:`, error);
@@ -341,6 +341,8 @@ export class RecurringTransactionService {
           nextDate.setDate(0); // Go to last day of previous month (which is our target month)
         }
         break;
+      default:
+        console.error(`[RecurringService] Unknown frequency: ${frequency}`);
     }
     
     return nextDate;
