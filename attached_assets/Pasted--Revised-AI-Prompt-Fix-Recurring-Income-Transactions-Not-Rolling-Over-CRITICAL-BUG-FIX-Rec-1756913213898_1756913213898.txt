@@ -1,0 +1,64 @@
+**Revised AI Prompt - Fix Recurring Income Transactions Not Rolling Over:**
+
+**CRITICAL BUG FIX: Recurring Income Transactions Missing from Future Months**
+
+**Current Problem:**
+Recurring income transactions are not being generated or rolled over to future months when navigating forward in time. Only recurring expense transactions appear to be working correctly.
+
+**Required Fixes:**
+
+**Income-Specific Recurring Logic:**
+- Verify that recurring transaction generation includes BOTH income and expense transactions
+- Ensure the recurring transaction logic doesn't have filters that exclude income transactions
+- Check if there's a type-based condition that's preventing income transactions from being processed
+- Fix any hardcoded logic that only processes expense recurring transactions
+
+**Transaction Type Validation:**
+- Confirm that recurring income transactions are being created with the correct "Income" type
+- Ensure income transactions maintain their positive amounts when generated for future months
+- Verify that income recurring rules are being saved and retrieved correctly from the database
+- Check that income transactions don't get filtered out during the rollover process
+
+**Recurring Rule Processing:**
+- Fix the recurring transaction generation logic to process all active recurring rules regardless of transaction type
+- Ensure the algorithm checks for both income and expense recurring transactions when initializing future months
+- Verify that income recurring transactions have the same priority as expense recurring transactions
+- Check if there are separate code paths for income vs expense that might be causing the issue
+
+**Database Query Issues:**
+- Review recurring transaction retrieval queries to ensure they don't exclude income transactions
+- Verify that recurring rule queries include both income and expense transaction types
+- Check if there are WHERE clauses or filters that inadvertently exclude income transactions
+- Ensure proper JOIN conditions include all transaction types when processing recurring rules
+
+**Month Initialization Logic:**
+- Fix the future month initialization process to generate ALL recurring transactions (income and expenses)
+- Ensure the monthly rollover process doesn't skip income transactions
+- Verify that income recurring transactions get the correct month and year assignments
+- Check that income transactions are properly categorized and flagged during generation
+
+**Testing Requirements:**
+- Create recurring income transactions (salary, freelance income, investment income, etc.)
+- Navigate to future months and verify income transactions appear correctly
+- Test various recurring frequencies for income (monthly, bi-monthly, etc.)
+- Confirm that both recurring income AND recurring expenses appear in future months
+- Verify that income amounts remain positive and maintain correct formatting
+- Test that income recurring transactions appear in monthly summary calculations
+
+**Debugging Steps:**
+- Add logging specifically for recurring income transaction processing
+- Track which recurring rules are being processed and which are being skipped
+- Log the transaction type during recurring transaction generation
+- Verify that income recurring rules are being retrieved from the database
+- Check that generated income transactions are being saved with correct data
+
+**Expected Behavior:**
+When navigating to future months, users should see ALL their recurring transactions including:
+- Recurring salary/paycheck income
+- Recurring investment income
+- Recurring freelance or business income
+- Any other recurring income sources
+
+The monthly summary should show both recurring income and recurring expenses for accurate month-to-month financial planning.
+
+Please fix the recurring transaction generation logic to ensure income transactions roll over to future months exactly the same way expense transactions do.
