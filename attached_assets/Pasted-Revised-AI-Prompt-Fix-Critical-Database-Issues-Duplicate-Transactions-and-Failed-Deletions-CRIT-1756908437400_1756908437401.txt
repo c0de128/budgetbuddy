@@ -1,0 +1,89 @@
+Revised AI Prompt - Fix Critical Database Issues: Duplicate Transactions and Failed Deletions:
+
+CRITICAL DATABASE BUG FIXES REQUIRED
+
+Current Problems:
+
+    Future month transactions are being duplicated multiple times
+    Deleted transactions continue to reappear in the application
+    Database integrity issues preventing proper data management
+
+Required Database Fixes:
+
+1. Duplicate Transaction Prevention:
+
+    Fix recurring transaction generation logic to prevent creating multiple copies of the same transaction
+    Implement proper database constraints to prevent duplicate entries
+    Add unique constraints on recurring transactions for specific month/year combinations
+    Check if a recurring transaction already exists before generating a new one
+    Fix any loops or repeated API calls that might be creating multiple identical transactions
+
+2. Permanent Transaction Deletion:
+
+    Ensure DELETE operations actually remove records from the database permanently
+    Fix any soft delete logic that might be causing deleted items to reappear
+    Verify database DELETE queries are executing correctly with proper WHERE clauses
+    Check for any background processes or recurring logic that might be recreating deleted transactions
+    Add proper cascade deletion for related records
+
+3. Recurring Transaction Database Logic:
+
+    Implement proper tracking system to record which recurring transactions have been generated for which months
+    Create database table or flags to track recurring transaction instances per month
+    Prevent regeneration of recurring transactions that have already been created
+    Fix date-based logic that determines when recurring transactions should be generated
+
+4. Database Transaction Integrity:
+
+    Implement proper database transactions (BEGIN/COMMIT/ROLLBACK) for all operations
+    Ensure atomic operations so partial failures don't leave database in inconsistent state
+    Add proper error handling for database operations
+    Implement database connection pooling and proper connection management
+
+5. Data Consistency Checks:
+
+    Add database-level validation to prevent invalid or duplicate data entry
+    Implement referential integrity constraints
+    Add proper indexing for performance and uniqueness enforcement
+    Create database triggers or constraints to maintain data consistency
+
+6. Debugging and Logging:
+
+    Add comprehensive database operation logging to track what's being created, updated, and deleted
+    Implement query logging to see exactly what SQL is being executed
+    Add timestamps and user tracking for all database operations
+    Create audit trail for transaction creation and deletion
+
+7. Month-Specific Data Isolation:
+
+    Ensure proper month/year filtering in all database queries
+    Fix any cross-month data contamination issues
+    Verify that month navigation loads only the correct month's data
+    Implement proper data partitioning or filtering by month/year
+
+8. Recurring Transaction State Management:
+
+    Create proper database schema to track recurring transaction generation status
+    Implement flags or tables to record which recurring transactions have been generated for which months
+    Add logic to check existing recurring transaction instances before creating new ones
+    Fix any race conditions in recurring transaction generation
+
+Critical Requirements:
+
+    NO transaction should ever be duplicated in the database
+    Deleted transactions must NEVER reappear under any circumstances
+    Each month should contain only its specific transactions
+    Recurring transactions should generate exactly once per scheduled occurrence
+    All database operations must be atomic and properly error-handled
+
+Testing Requirements:
+
+    Test recurring transaction generation multiple times for the same month - should not create duplicates
+    Test deleting transactions and verify they never reappear
+    Test navigating between months multiple times - should not create duplicate data
+    Test with various recurring frequencies to ensure proper single-instance generation
+    Verify database constraints prevent invalid data entry
+
+Priority: This is a critical data integrity issue that must be resolved immediately. The database must properly handle transaction creation, deletion, and recurring transaction generation without any duplicates or resurrection of deleted data.
+
+Please implement comprehensive database fixes to ensure proper data integrity, permanent deletions, and single-instance recurring transaction generation.

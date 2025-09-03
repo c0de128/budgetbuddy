@@ -1,5 +1,5 @@
 import { sql } from "drizzle-orm";
-import { pgTable, text, varchar, decimal, timestamp, integer, boolean } from "drizzle-orm/pg-core";
+import { pgTable, text, varchar, decimal, timestamp, integer, boolean, unique } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -32,14 +32,20 @@ export const transactions = pgTable("transactions", {
   amount: decimal("amount", { precision: 10, scale: 2 }).notNull(),
   recurringTransactionId: varchar("recurring_transaction_id"),
   isProjected: boolean("is_projected").notNull().default(false),
-});
+}, (table) => ({
+  // Unique constraint to prevent duplicate recurring transactions on the same date
+  uniqueRecurringDate: unique("unique_recurring_date").on(table.recurringTransactionId, table.date),
+}));
 
 export const deletedRecurringTransactions = pgTable("deleted_recurring_transactions", {
   id: varchar("id").primaryKey().default(sql`gen_random_uuid()`),
   recurringTransactionId: varchar("recurring_transaction_id").notNull(),
   deletedDate: timestamp("deleted_date").notNull(),
   createdAt: timestamp("created_at").default(sql`now()`).notNull(),
-});
+}, (table) => ({
+  // Unique constraint to prevent duplicate deletion records
+  uniqueRecurringDeletion: unique("unique_recurring_deletion").on(table.recurringTransactionId, table.deletedDate),
+}));
 
 export const insertUserSchema = createInsertSchema(users).pick({
   username: true,

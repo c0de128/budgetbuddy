@@ -5,18 +5,33 @@ import type { RecurringTransaction } from "@shared/schema";
 
 export class RecurringTransactionService {
   private lastGenerationTime: Map<string, number> = new Map();
-  private readonly GENERATION_COOLDOWN = 5 * 60 * 1000; // 5 minutes
+  private readonly GENERATION_COOLDOWN = 30 * 1000; // 30 seconds (reduced for better responsiveness)
+  private generationLocks: Set<string> = new Set(); // Track ongoing generations to prevent race conditions
   
   /**
    * Add a deletion record to prevent regeneration of this specific recurring transaction instance
+   * Now uses database constraints to prevent duplicate deletion records
    */
   async addDeletionRecord(recurringTransactionId: string, deletedDate: Date): Promise<void> {
     console.log(`[RecurringService] Adding deletion record for recurring ${recurringTransactionId} on ${deletedDate.toISOString().split('T')[0]}`);
     
-    await db.insert(deletedRecurringTransactions).values({
-      recurringTransactionId,
-      deletedDate,
-    });
+    try {
+      await db.insert(deletedRecurringTransactions).values({
+        recurringTransactionId,
+        deletedDate,
+      });
+      console.log(`[RecurringService] ✓ Deletion record added successfully`);
+    } catch (error: any) {
+      // Handle unique constraint violation (duplicate deletion record)
+      if (error.code === '23505' && error.constraint === 'unique_recurring_deletion') {
+        console.log(`[RecurringService] Deletion record already exists - database constraint prevented duplicate`);
+        return;
+      }
+      
+      // Re-throw other errors
+      console.error(`[RecurringService] Error adding deletion record:`, error);
+      throw error;
+    }
   }
   
   /**
@@ -52,10 +67,18 @@ export class RecurringTransactionService {
   }
   
   /**
-   * Generate recurring transactions for a specific month and year
+   * Generate recurring transactions for a specific month and year with improved robustness
+   * Includes locking mechanism to prevent race conditions
    */
   async generateMonthTransactions(year: number, month: number): Promise<void> {
     const monthKey = `${year}-${String(month).padStart(2, '0')}`;
+    
+    // Check if generation is already in progress for this month
+    if (this.generationLocks.has(monthKey)) {
+      console.log(`[RecurringService] Generation already in progress for ${monthKey} - skipping`);
+      return;
+    }
+    
     const lastGeneration = this.lastGenerationTime.get(monthKey);
     
     // Check if we've generated recently to prevent excessive calls
@@ -64,24 +87,44 @@ export class RecurringTransactionService {
       return;
     }
 
-    console.log(`[RecurringService] Starting transaction generation for ${monthKey}`);
+    // Acquire lock for this month
+    this.generationLocks.add(monthKey);
     
-    // Calculate end of the specified month
-    const endOfMonth = new Date(year, month, 0); // Last day of the month
-    
-    // Get all active recurring transactions
-    const activeRecurring = await db
-      .select()
-      .from(recurringTransactions)
-      .where(eq(recurringTransactions.isActive, true));
+    try {
+      console.log(`[RecurringService] Starting transaction generation for ${monthKey}`);
+      
+      // Calculate end of the specified month
+      const endOfMonth = new Date(year, month, 0); // Last day of the month
+      
+      // Get all active recurring transactions
+      const activeRecurring = await db
+        .select()
+        .from(recurringTransactions)
+        .where(eq(recurringTransactions.isActive, true));
 
-    for (const recurring of activeRecurring) {
-      await this.processRecurringTransactionUpToDate(recurring, endOfMonth);
+      console.log(`[RecurringService] Processing ${activeRecurring.length} active recurring transactions for ${monthKey}`);
+      
+      let totalGenerated = 0;
+      for (const recurring of activeRecurring) {
+        const beforeCount = await this.getOccurrenceCount(recurring.id);
+        await this.processRecurringTransactionUpToDate(recurring, endOfMonth);
+        const afterCount = await this.getOccurrenceCount(recurring.id);
+        const generatedForThis = afterCount - beforeCount;
+        totalGenerated += generatedForThis;
+      }
+      
+      // Update last generation time
+      this.lastGenerationTime.set(monthKey, Date.now());
+      console.log(`[RecurringService] Completed generation for ${monthKey} - generated ${totalGenerated} new transactions`);
+    } catch (error) {
+      console.error(`[RecurringService] Error generating transactions for ${monthKey}:`, error);
+      // Still update the last generation time to prevent immediate retries
+      this.lastGenerationTime.set(monthKey, Date.now());
+      throw error;
+    } finally {
+      // Always release the lock
+      this.generationLocks.delete(monthKey);
     }
-    
-    // Update last generation time
-    this.lastGenerationTime.set(monthKey, Date.now());
-    console.log(`[RecurringService] Completed generation for ${monthKey}`);
   }
   
   /**
@@ -136,37 +179,58 @@ export class RecurringTransactionService {
   }
 
   /**
-   * Process a single recurring transaction up to a specific date
+   * Process a single recurring transaction up to a specific date with improved error handling
    */
   private async processRecurringTransactionUpToDate(recurring: RecurringTransaction, upToDate: Date): Promise<void> {
-    // Find the last generated transaction for this recurring rule
-    const lastGenerated = await db
-      .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.recurringTransactionId, recurring.id),
-          eq(transactions.isProjected, false)
+    try {
+      // Find the last generated transaction for this recurring rule
+      const lastGenerated = await db
+        .select()
+        .from(transactions)
+        .where(
+          and(
+            eq(transactions.recurringTransactionId, recurring.id),
+            eq(transactions.isProjected, false)
+          )
         )
-      )
-      .orderBy(desc(transactions.date))
-      .limit(1);
+        .orderBy(desc(transactions.date))
+        .limit(1);
 
-    // Determine the next due date
-    let nextDueDate: Date;
-    if (lastGenerated.length > 0) {
-      nextDueDate = this.getNextDueDate(new Date(lastGenerated[0].date), recurring.frequency);
-    } else {
-      nextDueDate = new Date(recurring.startDate);
-    }
+      // Determine the next due date
+      let nextDueDate: Date;
+      if (lastGenerated.length > 0) {
+        nextDueDate = this.getNextDueDate(new Date(lastGenerated[0].date), recurring.frequency);
+      } else {
+        nextDueDate = new Date(recurring.startDate);
+      }
 
-    // Generate transactions until we reach the target date
-    let occurrenceCount = await this.getOccurrenceCount(recurring.id);
-    
-    while (nextDueDate <= upToDate && this.shouldContinueGenerating(recurring, nextDueDate, occurrenceCount)) {
-      await this.createActualTransaction(recurring, nextDueDate);
-      nextDueDate = this.getNextDueDate(nextDueDate, recurring.frequency);
-      occurrenceCount++;
+      // Generate transactions until we reach the target date
+      let occurrenceCount = await this.getOccurrenceCount(recurring.id);
+      let generatedCount = 0;
+      const maxIterations = 100; // Safety limit to prevent infinite loops
+      
+      while (nextDueDate <= upToDate && 
+             this.shouldContinueGenerating(recurring, nextDueDate, occurrenceCount) && 
+             generatedCount < maxIterations) {
+        
+        try {
+          await this.createActualTransaction(recurring, nextDueDate);
+          generatedCount++;
+        } catch (error) {
+          console.error(`[RecurringService] Failed to create transaction for ${recurring.description} on ${nextDueDate.toISOString().split('T')[0]}:`, error);
+          // Continue with next date instead of breaking the entire process
+        }
+        
+        nextDueDate = this.getNextDueDate(nextDueDate, recurring.frequency);
+        occurrenceCount++;
+      }
+      
+      if (generatedCount > 0) {
+        console.log(`[RecurringService] Generated ${generatedCount} transactions for ${recurring.description}`);
+      }
+    } catch (error) {
+      console.error(`[RecurringService] Error processing recurring transaction ${recurring.description}:`, error);
+      // Don't re-throw to prevent one bad transaction from breaking the entire generation
     }
   }
 
@@ -207,44 +271,44 @@ export class RecurringTransactionService {
 
   /**
    * Create an actual transaction from a recurring rule with duplicate and deletion prevention
+   * Now uses database constraints to prevent duplicates at DB level
    */
   private async createActualTransaction(recurring: RecurringTransaction, dueDate: Date): Promise<void> {
-    // Check if transaction already exists for this date and recurring rule
-    const existingTransaction = await db
-      .select()
-      .from(transactions)
-      .where(
-        and(
-          eq(transactions.recurringTransactionId, recurring.id),
-          eq(transactions.date, dueDate),
-          eq(transactions.isProjected, false)
-        )
-      )
-      .limit(1);
-
-    if (existingTransaction.length > 0) {
-      console.log(`[RecurringService] Transaction already exists for ${recurring.description} on ${dueDate.toISOString().split('T')[0]} - skipping duplicate creation`);
-      return;
-    }
-    
-    // CRITICAL: Check if this transaction was intentionally deleted
+    // CRITICAL: Check if this transaction was intentionally deleted FIRST
     const wasDeleted = await this.wasDeleted(recurring.id, dueDate);
     if (wasDeleted) {
       console.log(`[RecurringService] Transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]} was intentionally deleted - skipping regeneration`);
       return;
     }
 
-    console.log(`[RecurringService] Creating transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]}`);
-    
-    await db.insert(transactions).values({
-      type: recurring.type,
-      date: dueDate,
-      description: recurring.description,
-      category: recurring.category,
-      amount: recurring.amount,
-      recurringTransactionId: recurring.id,
-      isProjected: false,
-    });
+    try {
+      console.log(`[RecurringService] Creating transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]}`);
+      
+      // Use database transaction for atomicity
+      await db.transaction(async (tx) => {
+        await tx.insert(transactions).values({
+          type: recurring.type,
+          date: dueDate,
+          description: recurring.description,
+          category: recurring.category,
+          amount: recurring.amount,
+          recurringTransactionId: recurring.id,
+          isProjected: false,
+        });
+      });
+      
+      console.log(`[RecurringService] ✓ Successfully created transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]}`);
+    } catch (error: any) {
+      // Handle unique constraint violation (duplicate transaction)
+      if (error.code === '23505' && error.constraint === 'unique_recurring_date') {
+        console.log(`[RecurringService] Transaction already exists for ${recurring.description} on ${dueDate.toISOString().split('T')[0]} - database constraint prevented duplicate`);
+        return;
+      }
+      
+      // Re-throw other errors
+      console.error(`[RecurringService] Error creating transaction for ${recurring.description} on ${dueDate.toISOString().split('T')[0]}:`, error);
+      throw error;
+    }
   }
 
   /**
